@@ -31,6 +31,8 @@ import { FrenchDatePipe } from 'src/app/shared/pipes/french-date/french-date.pip
 import { OrganizationBalanceModule } from './components/organization-balance/organization-balance.module';
 import { SocietyDemandesComponent } from './components/society-demandes/society-demandes.component';
 import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
+import { CreditConfirmDialogComponent } from './components/add-credit/credit-confirm-dialog.component';
+import { MatDialogModule } from '@angular/material/dialog';
 
 @NgModule({
   declarations: [
@@ -39,8 +41,9 @@ import { SocietyCreditHistoryComponent } from './components/society-credit-histo
     CreateSocietyComponent,
     EditSocietyComponent,
     FormSocietyComponent,
-    DetailSocietyComponent,
+    DetailSocietyComponent, 
     AddCreditComponent,
+    CreditConfirmDialogComponent,
     OperationChartsComponent,
     SocietyDemandesComponent,
     SocietyCreditHistoryComponent,
@@ -67,7 +70,9 @@ import { SocietyCreditHistoryComponent } from './components/society-credit-histo
     Ng2GoogleChartsModule,
     NgApexchartsModule,
     FrenchDatePipe,
-    OrganizationBalanceModule
+    OrganizationBalanceModule,
+    CommonModule,                   
+    MatDialogModule, 
 
   ],
   exports: [SocietyComponent],

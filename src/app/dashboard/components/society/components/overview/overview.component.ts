@@ -41,8 +41,17 @@ export class OverviewComponent implements AfterViewInit {
     'phone',
     'coordSuperAdmin',
     'adminName',
+    'services', 
+    'status', 
     'action'
   ];
+
+   // Libellés affichés dans la colonne « Services souscrits »
+    private readonly serviceLabels: Record<string, string> = {
+      [SubscriptionCode.BulkPayment]: 'Paiement en masse',
+      [SubscriptionCode.SalaryAdvance]: 'Avance sur salaire',
+    }
+
   type = UserRole.SUPER_ADMIN;
 
   resultsLength = 0;
@@ -66,7 +75,8 @@ export class OverviewComponent implements AfterViewInit {
     private fetchPaginatedOrganizationsGQL: FetchPaginatedOrganizationsGQL,
     private suspendOrganizationGQL: SuspendOrganizationGQL,
     private snackBarService: SnackBarService,
-    private fetchOrganizationGQL: FetchOrganizationGQL
+    private fetchOrganizationGQL: FetchOrganizationGQL,
+
   ) {
 
     this.initSearchForm();
@@ -102,71 +112,7 @@ export class OverviewComponent implements AfterViewInit {
   title: string = "liste des sociétés"
   // requests = [{}, {}, {}, {}, {}, {}];
 
-  // ngAfterViewInit() {
-  //   this.sort.sortChange.subscribe(() => (this.paginator.pageIndex = 0));
-  //   this.searchForm
-  //     .get('search')
-  //     .valueChanges.pipe(
-  //       debounceTime(300),
-  //       distinctUntilChanged(),
-  //       startWith('')
-  //     )
-  //     .subscribe((r) => {
-  //       this.paginator.firstPage();
-  //     });
 
-  //   merge(
-  //     this.sort.sortChange,
-  //     this.paginator.page,
-  //     this.searchForm.get('search').valueChanges.pipe(
-  //       debounceTime(300),
-  //       distinctUntilChanged()
-  //       // startWith('')
-  //     )
-  //   )
-  //     .pipe(
-  //       startWith({}),
-  //       switchMap(() => {
-  //         this.isLoadingResults = true;
-  //         const queryFilter = {
-  //           limit: this.paginator.pageSize,
-  //           page: this.paginator.pageIndex + 1,
-  //           // sortField: this.sort.active,
-  //           // sortOrder: this.sort.direction,
-  //           search: this.searchForm?.value?.search,
-  //         };
-  //         console.log("queryFilter =====>>>>>> ", queryFilter);
-
-  //         return this.fetchPaginatedOrganizationsGQL.fetch(
-  //           { queryFilter },
-  //           { fetchPolicy: 'no-cache' }
-  //         );
-  //       }),
-  //       map((result) => {
-  //         // Flip flag to show that loading has finished.
-  //         this.isLoadingResults = false;
-  //         this.isRateLimitReached = result === null;
-
-  //         if (result === null) {
-  //           return [];
-  //         }
-
-  //         // Only refresh the result length if there is new data. In case of rate
-  //         // limit errors, we do not want to reset the paginator to zero, as that
-  //         // would prevent users from re-triggering requests
-  //         console.log("list of organizations =========>>>>>>> ", result.data);
-
-  //         return result.data;
-  //       })
-  //     )
-  //     .subscribe((data: any) => {
-  //       this.data = data.fetchPaginatedOrganizations.results as any;
-
-  //       this.dataSource.data = this.data as any;
-  //       this.resultsLength =
-  //         data.fetchPaginatedOrganizations.pagination?.totalItems;
-  //     });
-  // }
 
   ngAfterViewInit(): void {
     this.sort.sortChange.subscribe(() => (this.paginator.pageIndex = 0));
@@ -252,5 +198,13 @@ export class OverviewComponent implements AfterViewInit {
       }
     });
   };
+
+
+  // Même règle que hasSubscription() : sans souscription renseignée (anciennes données), on affiche les deux services
+  getServices(row: Organization): string[] {
+    const codes = (row?.subscriptions ?? []).map((s) => s.code);
+    const list = codes.length ? codes : Object.keys(this.serviceLabels);
+    return list.map((c) => this.serviceLabels[c] ?? c);
+  }
 
 }
