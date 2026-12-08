@@ -69,3 +69,38 @@ query FetchPaginatedDemandesByOrganization(
     }
   }
 }
+
+# Super admin Mossall : ordres de paiement en masse d'une organisation (page « Liste des paiements »).
+query FetchPaginatedBulkPaymentOrdersByOrganization(
+  $organizationId: ID!
+  $queryFilter: QueryDataConfigInput
+  $approverName: String
+) {
+  fetchPaginatedBulkPaymentOrdersByOrganization(
+    organizationId: $organizationId
+    queryFilter: $queryFilter
+    approverName: $approverName
+  ) {
+    pagination {
+      totalItems
+      pageCount
+      currentPage
+      pageSize
+    }
+    results {
+      id
+      label
+      createdAt
+      totalAmount
+      totalFees
+      status
+      approversByLevel {
+        level
+        approvers {
+          firstName
+          lastName
+        }
+      }
+    }
+  }
+}

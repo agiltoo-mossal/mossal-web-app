@@ -66,6 +66,10 @@ export class PaymentDetailsComponent implements OnInit {
   isRelaunching = false;
   isCancelling = false;
 
+  // Le super admin Mossall ne voit cet écran qu'en lecture seule (pas de modification/annulation/
+  // relance d'un ordre d'une organisation dont il n'est pas le gestionnaire).
+  isReadOnly = false;
+
 
   constructor(
     private route: ActivatedRoute,
@@ -188,6 +192,7 @@ export class PaymentDetailsComponent implements OnInit {
       next: (result) => {
         if (result.data) {
           this.organization = result.data.fetchCurrentAdmin.organization as Organization;
+          this.isReadOnly = (result.data.fetchCurrentAdmin.roles ?? []).includes('SUPER_ADMIN');
         }
       },
       // Si l'appel échoue, on n'affiche pas l'avertissement plutôt que de bloquer le parcours.

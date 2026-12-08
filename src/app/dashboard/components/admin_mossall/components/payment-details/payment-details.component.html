@@ -45,7 +45,7 @@
   <div class="suivi-title-row">
     <h2 class="suivi-title">Suivi des validations</h2>
 
-    <div class="suivi-title-actions" *ngIf="isModifiable || isCancellable">
+    <div class="suivi-title-actions" *ngIf="!isReadOnly && (isModifiable || isCancellable)">
       <button
         class="btn-outline"
         *ngIf="isModifiable"
@@ -183,7 +183,7 @@
   </div>
 
   <!-- Bouton relancer (En attente) -->
-  <ng-container *ngIf="isPending">
+  <ng-container *ngIf="!isReadOnly && isPending">
     <button
       class="btn-primary"
       [disabled]="!canRelaunch || isRelaunching"
@@ -197,7 +197,7 @@
   </ng-container>
 
   <!-- Section renouveler (Validé) -->
-  <div class="renouveler-card" *ngIf="isApproved">
+  <div class="renouveler-card" *ngIf="!isReadOnly && isApproved">
     <div class="renouveler-left">
       <div class="renouveler-icon-wrapper">
         <mat-icon>autorenew</mat-icon>

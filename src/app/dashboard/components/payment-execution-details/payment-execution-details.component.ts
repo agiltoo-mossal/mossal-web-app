@@ -3,7 +3,8 @@ import { formatDate } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import * as XLSX from 'xlsx';
-import { BulkPaymentOrderStatus, FetchBulkPaymentOrderByIdGQL, Wallet } from 'src/graphql/generated';
+import { forkJoin } from 'rxjs';
+import { BulkPaymentOrderStatus, FetchBulkPaymentOrderByIdGQL, FetchCurrentAdminGQL, Wallet } from 'src/graphql/generated';
 import { SnackBarService } from 'src/app/shared/services/snackbar.service';
 import { orderExecutionDate } from '../approver-order-view/payment-statut';
 
@@ -58,6 +59,9 @@ export class PaymentExecutionDetailsComponent implements OnInit {
   payments: ExecutedPayment[] = [];
   filteredPayments: ExecutedPayment[] = [];
 
+  private isSuperAdmin = false;
+  private organizationId = '';
+
   search = '';
   executionDate = '';
   statusFilter = '';
@@ -71,6 +75,7 @@ export class PaymentExecutionDetailsComponent implements OnInit {
     private route: ActivatedRoute,
     private router: Router,
     private fetchBulkPaymentOrderByIdGQL: FetchBulkPaymentOrderByIdGQL,
+    private fetchCurrentAdminGQL: FetchCurrentAdminGQL,
     private snackBarService: SnackBarService,
   ) {}
 
@@ -81,11 +86,17 @@ export class PaymentExecutionDetailsComponent implements OnInit {
       return;
     }
 
-    this.fetchBulkPaymentOrderByIdGQL.fetch({ id }, { fetchPolicy: 'network-only' }).subscribe({
-      next: ({ data }) => {
-        const order = data?.fetchBulkPaymentOrderById;
-        // Cette page ne concerne que les ordres validés (accès direct par URL inclus).
-        if (order && order.status !== BulkPaymentOrderStatus.Approved) {
+    forkJoin({
+      currentUser: this.fetchCurrentAdminGQL.fetch({}, { fetchPolicy: 'no-cache' }),
+      order: this.fetchBulkPaymentOrderByIdGQL.fetch({ id }, { fetchPolicy: 'network-only' }),
+    }).subscribe({
+      next: ({ currentUser, order: orderResult }) => {
+        this.isSuperAdmin = (currentUser.data?.fetchCurrentAdmin.roles ?? []).includes('SUPER_ADMIN');
+        const order = orderResult.data?.fetchBulkPaymentOrderById;
+        this.organizationId = order?.organization ?? '';
+        // Le gestionnaire ne voit cette page que pour un ordre déjà validé (sinon flux d'approbation) ;
+        // le super admin Mossall y accède quel que soit le statut.
+        if (order && order.status !== BulkPaymentOrderStatus.Approved && !this.isSuperAdmin) {
           this.router.navigate(['/dashboard/payments/details', id], { replaceUrl: true });
           return;
         }
@@ -211,6 +222,10 @@ export class PaymentExecutionDetailsComponent implements OnInit {
   }
 
   retour(): void {
-    this.router.navigate(['/dashboard/organization/payments/history']);
+    if (this.isSuperAdmin) {
+      this.router.navigate(['/dashboard/society/paiements', this.organizationId]);
+    } else {
+      this.router.navigate(['/dashboard/organization/payments/history']);
+    }
   }
 }
