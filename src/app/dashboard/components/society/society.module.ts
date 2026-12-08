@@ -31,6 +31,7 @@ import { FrenchDatePipe } from 'src/app/shared/pipes/french-date/french-date.pip
 import { OrganizationBalanceModule } from './components/organization-balance/organization-balance.module';
 import { SocietyDemandesComponent } from './components/society-demandes/society-demandes.component';
 import { SocietyPaymentsComponent } from './components/society-payments/society-payments.component';
+import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
 
 @NgModule({
   declarations: [
@@ -44,6 +45,7 @@ import { SocietyPaymentsComponent } from './components/society-payments/society-
     OperationChartsComponent,
     SocietyDemandesComponent,
     SocietyPaymentsComponent,
+    SocietyCreditHistoryComponent,
   ],
   imports: [
     CommonModule,

@@ -9,6 +9,7 @@ import { AddCreditComponent } from './components/add-credit/add-credit.component
 import { DetailSocietyComponent } from './components/detail-society/detail-society.component';
 import { SocietyDemandesComponent } from './components/society-demandes/society-demandes.component';
 import { SocietyPaymentsComponent } from './components/society-payments/society-payments.component';
+import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
 // import { DetailSocietyComponent } from './components/detail-society/detail-society.component';
 
 const routes: Routes = [
@@ -45,6 +46,7 @@ const routes: Routes = [
         path: 'paiements/:id',
         component: SocietyPaymentsComponent,
       },
+      { path: 'credit-history/:id', component: SocietyCreditHistoryComponent },
     ],
   },
 ];
