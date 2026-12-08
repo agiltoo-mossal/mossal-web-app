@@ -1,0 +1,119 @@
+<div class="history-container">
+
+  <button class="back-btn" (click)="retour()">
+    <mat-icon>arrow_back</mat-icon> Retour
+  </button>
+
+  <h2 class="history-title">Liste des paiements</h2>
+
+  <!-- Filtres -->
+  <div class="filters-card">
+    <div class="filters-grid-top">
+      <div class="filter-field">
+        <label>Recherche</label>
+        <input type="text" placeholder="Rechercher (libellé...)" [(ngModel)]="pendingSearch" (keyup.enter)="onApply()" />
+      </div>
+
+      <div class="filter-field periode">
+        <label>Période</label>
+        <div class="periode-inputs">
+          <input type="date" [(ngModel)]="pendingStartDate" />
+          <span class="arrow-separator">→</span>
+          <input type="date" [(ngModel)]="pendingEndDate" />
+        </div>
+      </div>
+
+      <div class="filter-field">
+        <label>Statut</label>
+        <select [(ngModel)]="pendingStatus">
+          <option value="">Tous les statuts</option>
+          <option *ngFor="let s of statusOptions" [value]="s.value">{{ s.label }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="filters-row-bottom">
+      <div class="filter-field">
+        <label>Approbateur</label>
+        <input type="text" placeholder="Rechercher un approbateur..." [(ngModel)]="pendingApprover" (keyup.enter)="onApply()" />
+      </div>
+
+      <div class="filters-actions">
+        <button class="btn-reinitialiser" (click)="onReset()">
+          <mat-icon>tune</mat-icon> Réinitialiser
+        </button>
+        <button class="btn-appliquer" (click)="onApply()">Appliquer</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tableau -->
+  <div class="table-wrapper">
+    <div class="loading-state" *ngIf="isLoading">
+      <mat-icon>hourglass_empty</mat-icon>
+      <p>Chargement en cours...</p>
+    </div>
+
+    <ng-container *ngIf="!isLoading">
+      <table *ngIf="orders.length > 0; else emptyState">
+        <thead>
+          <tr>
+            <th>Libellé</th>
+            <th>Date</th>
+            <th>Montant</th>
+            <th>Total des Frais</th>
+            <th>Coût total réel</th>
+            <th>Statut</th>
+            <th>Approbateur(s)</th>
+            <th>ACTION</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let o of orders">
+            <td>{{ o.label }}</td>
+            <td>{{ o.createdAt | date:'dd/MM/yyyy':'':'fr' }}</td>
+            <td>{{ o.totalAmount | number:'1.0-0':'fr' }} XOF</td>
+            <td>{{ o.totalFees | number:'1.0-0':'fr' }} XOF</td>
+            <td>{{ totalCost(o) | number:'1.0-0':'fr' }} XOF</td>
+            <td>
+              <span class="badge" [ngClass]="statusBadge(o.status)">
+                <span class="dot"></span> {{ statusLabel(o.status) }}
+              </span>
+            </td>
+            <td>{{ approverNames(o) }}</td>
+            <td>
+              <a class="voir-details" (click)="voirDetails(o)">Voir les détails</a>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+
+      <ng-template #emptyState>
+        <div class="empty-state">
+          <mat-icon>inbox</mat-icon>
+          <p>Aucun paiement trouvé</p>
+        </div>
+      </ng-template>
+
+      <div class="custom-pagination" *ngIf="orders.length > 0">
+        <span class="pagination-summary">
+          Affichage de {{ displayRangeStart }} à {{ displayRangeEnd }} sur {{ totalItems }} opérations
+        </span>
+
+        <div class="pagination-controls">
+          <button class="page-arrow" (click)="prevPage()" [disabled]="pageIndex === 0">
+            <mat-icon>chevron_left</mat-icon>
+          </button>
+          <ng-container *ngFor="let p of pageNumbers">
+            <span *ngIf="p === '...'" class="page-ellipsis">...</span>
+            <button *ngIf="p !== '...'" class="page-number"
+                    [class.active]="p === pageIndex + 1" (click)="goToPage(p)">{{ p }}</button>
+          </ng-container>
+          <button class="page-arrow" (click)="nextPage()" [disabled]="pageIndex >= totalPages - 1">
+            <mat-icon>chevron_right</mat-icon>
+          </button>
+        </div>
+      </div>
+    </ng-container>
+  </div>
+</div>

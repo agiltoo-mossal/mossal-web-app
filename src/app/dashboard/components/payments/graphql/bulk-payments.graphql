@@ -26,6 +26,7 @@ query FetchBulkPaymentOrderById($id: String!) {
     currentApprovalLevel
     createdAt
     lastRelaunchAt
+    organization
     cancelledByUser {
       firstName
       lastName

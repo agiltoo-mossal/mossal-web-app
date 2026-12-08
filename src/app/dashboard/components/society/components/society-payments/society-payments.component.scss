@@ -1,0 +1,25 @@
+// Mise en page commune (filtres, tableau, pagination) : historyComponent/history.component.scss.
+
+// Pas de fond coloré et mêmes marges que la liste des sociétés (overview : padding 5px, marges 10px).
+.history-container {
+  background: transparent;
+  padding: 5px 15px;
+}
+
+// Le filtre Approbateur (à gauche) et les boutons (à droite) partagent cette ligne,
+// contrairement à society-demandes où elle ne contient que les boutons.
+.filters-row-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 20px;
+
+  .filter-field {
+    flex: 0 0 320px;
+  }
+
+  @media (max-width: 768px) {
+    flex-direction: column;
+    align-items: stretch;
+  }
+}
