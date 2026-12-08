@@ -104,7 +104,7 @@
                 </div>
                  <div class="dropdown-option" fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="6px"
                   *ngIf="hasSubscription(row, SubscriptionCode.BulkPayment)"
-                  routerLink="">
+                  routerLink="/dashboard/society/paiements/{{ row.id ?? row?._id }}">
                   <span><img src="assets/img/list.png" alt="" class="option-icon"></span>
                   <span>Liste des paiements</span>
                 </div>

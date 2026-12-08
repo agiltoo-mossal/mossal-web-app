@@ -2182,7 +2182,7 @@ export type FetchBulkPaymentOrderByIdQueryVariables = Exact<{
 }>;
 
 
-export type FetchBulkPaymentOrderByIdQuery = { __typename?: 'Query', fetchBulkPaymentOrderById: { __typename?: 'BulkPaymentOrder', id: string, label: string, totalAmount: number, status: BulkPaymentOrderStatus, type?: BulkPaymentOrderType | null, rejectedReason?: string | null, currentApprovalLevel?: number | null, createdAt: any, lastRelaunchAt?: any | null, cancelledByUser?: { __typename?: 'User', firstName: string, lastName: string } | null, approversByLevel?: Array<{ __typename?: 'ApprovalLevel', level: number, approverIds?: Array<string> | null, approvers?: Array<{ __typename?: 'User', id: string, firstName: string, lastName: string, position?: string | null }> | null }> | null, approvals?: Array<{ __typename?: 'BulkPaymentApproval', level: number, approvedAt?: any | null, approverId?: string | null }> | null, payments?: Array<{ __typename?: 'BulkPayment', id: string, firstName: string, lastName: string, phoneNumber: string, amount: number, fee?: number | null, wallet: Wallet, status: BulkPaymentStatus, paidAt?: any | null }> | null } };
+export type FetchBulkPaymentOrderByIdQuery = { __typename?: 'Query', fetchBulkPaymentOrderById: { __typename?: 'BulkPaymentOrder', id: string, label: string, totalAmount: number, status: BulkPaymentOrderStatus, type?: BulkPaymentOrderType | null, rejectedReason?: string | null, currentApprovalLevel?: number | null, createdAt: any, lastRelaunchAt?: any | null, organization: string, cancelledByUser?: { __typename?: 'User', firstName: string, lastName: string } | null, approversByLevel?: Array<{ __typename?: 'ApprovalLevel', level: number, approverIds?: Array<string> | null, approvers?: Array<{ __typename?: 'User', id: string, firstName: string, lastName: string, position?: string | null }> | null }> | null, approvals?: Array<{ __typename?: 'BulkPaymentApproval', level: number, approvedAt?: any | null, approverId?: string | null }> | null, payments?: Array<{ __typename?: 'BulkPayment', id: string, firstName: string, lastName: string, phoneNumber: string, amount: number, fee?: number | null, wallet: Wallet, status: BulkPaymentStatus, paidAt?: any | null }> | null } };
 
 export type CancelBulkPaymentOrderMutationVariables = Exact<{
   id: Scalars['String']['input'];
@@ -2336,6 +2336,15 @@ export type FetchPaginatedDemandesByOrganizationQueryVariables = Exact<{
 
 
 export type FetchPaginatedDemandesByOrganizationQuery = { __typename?: 'Query', fetchPaginatedDemandesByOrganization: { __typename?: 'PaginatedDemandeResult', pagination: { __typename?: 'PaginationInfo', totalItems: number, pageCount: number, currentPage: number, pageSize: number }, results: Array<{ __typename?: 'Demande', id: string, number: number, amount: number, fees: number, status: DemandeStatus, createdAt: any, collaborator: { __typename?: 'User', id: string, firstName: string, lastName: string, uniqueIdentifier?: string | null } }> } };
+
+export type FetchPaginatedBulkPaymentOrdersByOrganizationQueryVariables = Exact<{
+  organizationId: Scalars['ID']['input'];
+  queryFilter?: InputMaybe<QueryDataConfigInput>;
+  approverName?: InputMaybe<Scalars['String']['input']>;
+}>;
+
+
+export type FetchPaginatedBulkPaymentOrdersByOrganizationQuery = { __typename?: 'Query', fetchPaginatedBulkPaymentOrdersByOrganization: { __typename?: 'PaginatedBulkPaymentOrdersResult', pagination: { __typename?: 'PaginationInfo', totalItems: number, pageCount: number, currentPage: number, pageSize: number }, results: Array<{ __typename?: 'BulkPaymentOrder', id: string, label: string, createdAt: any, totalAmount: number, totalFees?: number | null, status: BulkPaymentOrderStatus, approversByLevel?: Array<{ __typename?: 'ApprovalLevel', level: number, approvers?: Array<{ __typename?: 'User', firstName: string, lastName: string }> | null }> | null }> } };
 
 export type FetchOrdersForApproverQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -4117,6 +4126,7 @@ export const FetchBulkPaymentOrderByIdDocument = gql`
     currentApprovalLevel
     createdAt
     lastRelaunchAt
+    organization
     cancelledByUser {
       firstName
       lastName
@@ -4796,6 +4806,48 @@ export const FetchPaginatedDemandesByOrganizationDocument = gql`
   })
   export class FetchPaginatedDemandesByOrganizationGQL extends Apollo.Query<FetchPaginatedDemandesByOrganizationQuery, FetchPaginatedDemandesByOrganizationQueryVariables> {
     document = FetchPaginatedDemandesByOrganizationDocument;
+    
+    constructor(apollo: Apollo.Apollo) {
+      super(apollo);
+    }
+  }
+export const FetchPaginatedBulkPaymentOrdersByOrganizationDocument = gql`
+    query FetchPaginatedBulkPaymentOrdersByOrganization($organizationId: ID!, $queryFilter: QueryDataConfigInput, $approverName: String) {
+  fetchPaginatedBulkPaymentOrdersByOrganization(
+    organizationId: $organizationId
+    queryFilter: $queryFilter
+    approverName: $approverName
+  ) {
+    pagination {
+      totalItems
+      pageCount
+      currentPage
+      pageSize
+    }
+    results {
+      id
+      label
+      createdAt
+      totalAmount
+      totalFees
+      status
+      approversByLevel {
+        level
+        approvers {
+          firstName
+          lastName
+        }
+      }
+    }
+  }
+}
+    `;
+
+  @Injectable({
+    providedIn: 'root'
+  })
+  export class FetchPaginatedBulkPaymentOrdersByOrganizationGQL extends Apollo.Query<FetchPaginatedBulkPaymentOrdersByOrganizationQuery, FetchPaginatedBulkPaymentOrdersByOrganizationQueryVariables> {
+    document = FetchPaginatedBulkPaymentOrdersByOrganizationDocument;
     
     constructor(apollo: Apollo.Apollo) {
       super(apollo);
