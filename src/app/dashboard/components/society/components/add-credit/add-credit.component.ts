@@ -13,19 +13,10 @@ import { CreditConfirmDialogComponent } from './credit-confirm-dialog.component'
 })
 export class AddCreditComponent {
   societyId: string;
-  formText = "Ajout d'une opération de crédit"; 
+  formText = "Ajout d'une opération de crédit";
   creditForm: FormGroup;
   isLoading = false;
   society = '';
-  currentBalance = 0;
-
-  // TODO: aligner les valeurs avec l'enum backend
-  creditModes = [
-    { value: 'VIREMENT', label: 'Virement' },
-    { value: 'CHEQUE', label: 'Chèque' },
-    { value: 'ESPECES', label: 'Espèces' },
-    { value: 'MOBILE_MONEY', label: 'Mobile money' },
-  ];
 
   constructor(
     private route: ActivatedRoute,
@@ -41,9 +32,8 @@ export class AddCreditComponent {
 
     this.creditForm = this.fb.group({
       amount: ['', [Validators.required, Validators.pattern(/^[1-9]\d*$/)]],
+      operation: ['', Validators.required],
       reference: ['', [Validators.required, Validators.maxLength(100)]],
-      creditMode: ['', Validators.required],
-      comment: ['', Validators.maxLength(500)],
     });
 
     // efface l'erreur "référence déjà utilisée" dès que l'utilisateur modifie le champ
@@ -60,10 +50,6 @@ export class AddCreditComponent {
     return Number(this.creditForm.get('amount').value) || 0;
   }
 
-  get estimatedBalance(): number {
-    return this.currentBalance + this.amount;
-  }
-
   getOrganization(): void {
     this.fetchOrganizationGQL
       .fetch({ organizationId: this.societyId }, { fetchPolicy: 'no-cache' })
@@ -71,7 +57,6 @@ export class AddCreditComponent {
         next: (result) => {
           const org = result.data.fetchOrganization as Organization;
           this.society = org.name;
-          this.currentBalance = (org as any).balance ?? 0; // TODO: champ de solde réel
         },
         error: () => this.snackBarService.showErrorSnackBar(5000, 'Erreur lors du chargement'),
       });
@@ -83,8 +68,7 @@ export class AddCreditComponent {
       return;
     }
 
-    const { reference, creditMode } = this.creditForm.value;
-    const modeLabel = this.creditModes.find((m) => m.value === creditMode)?.label;
+    const { operation, reference } = this.creditForm.value;
 
     this.dialog
       .open(CreditConfirmDialogComponent, {
@@ -92,9 +76,8 @@ export class AddCreditComponent {
         data: {
           society: this.society,
           amount: this.amount,
+          operation,
           reference,
-          modeLabel,
-          estimatedBalance: this.estimatedBalance,
         },
       })
       .afterClosed()
@@ -111,16 +94,15 @@ export class AddCreditComponent {
     if (this.isLoading) return;
     this.isLoading = true;
 
-    const { amount, reference, creditMode, comment } = this.creditForm.value;
+    const { amount, operation, reference } = this.creditForm.value;
     const creditInput = {
       amount: Number(amount),
-      operation: reference,        // TODO: renommer en `reference` si le backend l'expose
-      creditMode,
-      comment: comment || null,
+      operation,
+      reference,
     };
 
     this.addCreditGQL
-      .mutate({ creditInput, organizationId: this.societyId } as any)
+      .mutate({ creditInput, organizationId: this.societyId })
       .subscribe({
         next: (result) => {
           this.isLoading = false;
@@ -138,7 +120,6 @@ export class AddCreditComponent {
           console.error('graphQLErrors:', JSON.stringify(error?.graphQLErrors, null, 2));
           console.error('networkError:', error?.networkError?.error ?? error?.networkError);          const msg = (error?.graphQLErrors?.[0]?.message ?? error?.message ?? '').toLowerCase();
 
-          // TODO: adapter à l'erreur réelle renvoyée par le backend (code ou message)
           if (msg.includes('référence') || msg.includes('reference') || msg.includes('duplicate')) {
             this.creditForm.get('reference').setErrors({ duplicate: true });
             this.creditForm.get('reference').markAsTouched();
