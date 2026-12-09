@@ -4,7 +4,13 @@ import { ActivatedRoute, Router } from '@angular/router';
 import { PageEvent } from '@angular/material/paginator';
 import * as XLSX from 'xlsx';
 import { forkJoin } from 'rxjs';
-import { BulkPaymentOrderStatus, FetchBulkPaymentOrderByIdGQL, FetchCurrentAdminGQL, Wallet } from 'src/graphql/generated';
+import {
+  BulkPaymentOrderStatus,
+  FetchBulkPaymentOrderByIdGQL,
+  FetchCurrentAdminGQL,
+  FetchOrganizationGQL,
+  Wallet,
+} from 'src/graphql/generated';
 import { SnackBarService } from 'src/app/shared/services/snackbar.service';
 import { orderExecutionDate } from '../approver-order-view/payment-statut';
 
@@ -19,6 +25,8 @@ interface ExecutedPayment {
   status: TxStatus;
   operator: string;
   executedAt?: Date;
+  reason: string;
+  failureReason: string;
 }
 
 // Statut backend du paiement (BulkPaymentStatus) -> statut affiché.
@@ -45,6 +53,18 @@ const STATUS_BADGES: Record<TxStatus, string> = {
   ECHEC: 'tx-echec',
 };
 
+// Statut global de l'ordre. À compléter avec les valeurs de BulkPaymentOrderStatus
+// (à défaut, la valeur brute est affichée dans le fichier).
+const ORDER_STATUS_LABELS: Record<string, string> = {
+  APPROVED: 'Approuvé',
+};
+
+// Neutralise l'injection de formule (CSV/Excel injection).
+const neutralize = (v: string): string => (/^[=+\-@\t\r]/.test(v) ? `'${v}` : v);
+
+// Nom de fichier sûr.
+const fileSafe = (v: string): string => (v || 'NA').replace(/[\\/:*?"<>|]/g, '-').replace(/\s+/g, '_');
+
 @Component({
   selector: 'app-payment-execution-details',
   templateUrl: './payment-execution-details.component.html',
@@ -59,8 +79,16 @@ export class PaymentExecutionDetailsComponent implements OnInit {
   payments: ExecutedPayment[] = [];
   filteredPayments: ExecutedPayment[] = [];
 
+  // Lu dans le template (bouton Exporter) : ne doit pas être private.
+  organizationName = '';
+
   private isSuperAdmin = false;
+  private orderId = '';
   private organizationId = '';
+  private orderReference = '';
+  private orderStatus = '';
+  private orderTotalAmount = 0;
+  private adminName = '';
 
   search = '';
   executionDate = '';
@@ -76,6 +104,7 @@ export class PaymentExecutionDetailsComponent implements OnInit {
     private router: Router,
     private fetchBulkPaymentOrderByIdGQL: FetchBulkPaymentOrderByIdGQL,
     private fetchCurrentAdminGQL: FetchCurrentAdminGQL,
+    private fetchOrganizationGQL: FetchOrganizationGQL,
     private snackBarService: SnackBarService,
   ) {}
 
@@ -85,15 +114,20 @@ export class PaymentExecutionDetailsComponent implements OnInit {
       this.isLoading = false;
       return;
     }
+    this.orderId = id;
 
     forkJoin({
       currentUser: this.fetchCurrentAdminGQL.fetch({}, { fetchPolicy: 'no-cache' }),
       order: this.fetchBulkPaymentOrderByIdGQL.fetch({ id }, { fetchPolicy: 'network-only' }),
     }).subscribe({
       next: ({ currentUser, order: orderResult }) => {
-        this.isSuperAdmin = (currentUser.data?.fetchCurrentAdmin.roles ?? []).includes('SUPER_ADMIN');
+        const admin = currentUser.data?.fetchCurrentAdmin;
+        this.isSuperAdmin = (admin?.roles ?? []).includes('SUPER_ADMIN');
+        this.adminName = `${admin?.firstName ?? ''} ${admin?.lastName ?? ''}`.trim();
+
         const order = orderResult.data?.fetchBulkPaymentOrderById;
         this.organizationId = order?.organization ?? '';
+
         // Le gestionnaire ne voit cette page que pour un ordre déjà validé (sinon flux d'approbation) ;
         // le super admin Mossall y accède quel que soit le statut.
         if (order && order.status !== BulkPaymentOrderStatus.Approved && !this.isSuperAdmin) {
@@ -102,6 +136,12 @@ export class PaymentExecutionDetailsComponent implements OnInit {
         }
 
         this.orderLabel = order?.label ?? '';
+        this.orderReference = order?.label ?? ''; // provisoire : pas de champ `reference` côté backend
+        this.orderStatus = order?.status ?? '';
+        this.orderTotalAmount = order?.totalAmount ?? 0;
+
+        this.loadOrganizationName();
+
         // Date d'approbation du dernier approbateur (positionnement des fonds), commune à tout l'ordre.
         const executedAt = order ? orderExecutionDate(order.status, order.approvals) : undefined;
         this.payments = (order?.payments ?? []).map((p) => ({
@@ -113,6 +153,8 @@ export class PaymentExecutionDetailsComponent implements OnInit {
           status: STATUS_MAP[p.status] ?? 'EN_ATTENTE',
           operator: p.wallet === Wallet.Wave ? 'Wave' : 'Orange Money',
           executedAt,
+          reason: this.orderLabel,
+          failureReason: p.failureReason ?? '',
         }));
         this.applyFilters();
         this.isLoading = false;
@@ -122,6 +164,20 @@ export class PaymentExecutionDetailsComponent implements OnInit {
         this.snackBarService.showErrorSnackBar(4000, 'Impossible de charger le détail du paiement.');
       },
     });
+  }
+
+  // Nom de la société de l'ordre (et non celle de l'admin connecté, qui diffère pour un super admin).
+  private loadOrganizationName(): void {
+    if (!this.organizationId) {
+      this.organizationName = 'NA';
+      return;
+    }
+    this.fetchOrganizationGQL
+      .fetch({ organizationId: this.organizationId }, { fetchPolicy: 'cache-first' })
+      .subscribe({
+        next: (res) => (this.organizationName = res.data?.fetchOrganization?.name ?? 'NA'),
+        error: () => (this.organizationName = 'NA'),
+      });
   }
 
   private formatPhone(phone: string): string {
@@ -197,28 +253,100 @@ export class PaymentExecutionDetailsComponent implements OnInit {
     return STATUS_BADGES[s];
   }
 
-  // Exporte les lignes correspondant aux filtres appliqués.
+  // Export indépendant des filtres de l'écran : on part de this.payments, pas de filteredPayments.
+  // (Si le PO décide que les filtres s'appliquent, remplacer par this.filteredPayments dans la feuille « Bénéficiaires ».)
   exportList(): void {
-    if (!this.filteredPayments.length) return;
+    if (!this.payments.length) return;
 
-    const rows = [
-      ['Nom', 'Prénom', 'Téléphone', 'Montant', 'Frais', 'Coût total', 'Statut', 'Opérateur', "Date d'exécution"],
-      ...this.filteredPayments.map((p) => [
-        p.lastName,
-        p.firstName,
-        p.phone,
-        p.amount,
-        p.fees,
-        p.amount + p.fees,
-        this.statusLabel(p.status),
-        p.operator,
-        p.executedAt ? formatDate(p.executedAt, 'dd/MM/yyyy', 'fr') : '',
-      ]),
+    // Cohérence : le total des lignes doit être égal au montant total de l'ordre.
+    // On accepte soit la somme des montants, soit montants + frais (à confirmer avec le backend).
+    const totalAmount = this.payments.reduce((a, p) => a + p.amount, 0);
+    const totalWithFees = this.payments.reduce((a, p) => a + p.amount + p.fees, 0);
+    if (totalAmount !== this.orderTotalAmount && totalWithFees !== this.orderTotalAmount) {
+      this.snackBarService.showErrorSnackBar(
+        4000,
+        "Export impossible : le total des lignes diffère du montant de l'ordre.",
+      );
+      return;
+    }
+
+    // TODO audit : quand la mutation backend `logBulkPaymentExport(orderId)` sera livrée,
+    // l'appeler (avec this.orderId) avant de générer le fichier.
+
+    const now = new Date();
+    const fmtDate = (d?: Date) => (d ? formatDate(d, 'dd/MM/yyyy', 'fr') : '');
+    const txt = (v: string): XLSX.CellObject => ({ t: 's', v: neutralize(v) });
+    // Téléphone : toujours une chaîne (garde les zéros / le "+"), format texte.
+    const phone = (v: string): XLSX.CellObject => ({ t: 's', v, z: '@' });
+
+    // --- Feuille « Bénéficiaires » ---
+    const header = [
+      'Nom',
+      'Prénom',
+      'Téléphone',
+      'Opérateur',
+      'Montant (XOF)',
+      'Frais (XOF)',
+      'Coût total (XOF)',
+      'Motif du paiement',
+      'Statut',
+      "Motif d'échec",
+      "Date d'exécution",
     ];
+    const body = this.payments.map((p) => [
+      txt(p.lastName),
+      txt(p.firstName),
+      phone(p.phone),
+      txt(p.operator),
+      p.amount,
+      p.fees,
+      txt(p.reason),
+      p.amount + p.fees,
+      txt(this.statusLabel(p.status)), // même libellé que l'écran
+      txt(p.failureReason),
+      fmtDate(p.executedAt),
+    ]);
+    const wsDetail = XLSX.utils.aoa_to_sheet([header, ...body]);
+    wsDetail['!cols'] = [18, 18, 16, 14, 16, 14, 30, 14, 30, 18].map((wch) => ({ wch }));
+    
+    // --- Feuille « Récapitulatif » ---
+    const statusRows = (Object.keys(STATUS_LABELS) as TxStatus[]).map((s) => {
+      const list = this.payments.filter((p) => p.status === s);
+      return [STATUS_LABELS[s], list.length, list.reduce((a, p) => a + p.amount, 0)];
+    });
+    const operatorRows = [...new Set(this.payments.map((p) => p.operator))].map((op) => {
+      const list = this.payments.filter((p) => p.operator === op);
+      const amount = list.reduce((a, p) => a + p.amount, 0);
+      const fees = list.reduce((a, p) => a + p.fees, 0);
+      return [op, list.length, amount, fees, amount + fees];
+    });
 
-    const workbook = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(workbook, XLSX.utils.aoa_to_sheet(rows), 'Bénéficiaires');
-    XLSX.writeFile(workbook, `${(this.orderLabel || 'ordre').replace(/[\\/]/g, '-')}.xlsx`);
+    const recap: any[][] = [
+      ['Récapitulatif'],
+      [],
+      ['Référence', txt(this.orderReference)],
+      ['Libellé', txt(this.orderLabel)],
+      ['Société', txt(this.organizationName)],
+      ['Statut global', txt(ORDER_STATUS_LABELS[this.orderStatus] ?? this.orderStatus)],
+      [],
+      ['Statut', 'Nombre', 'Montant (XOF)'],
+      ...statusRows,
+      ['Total', this.payments.length, totalAmount],
+      [],
+      ['Opérateur', 'Nombre', 'Montant (XOF)', 'Frais (XOF)', 'Coût total (XOF)'],
+      ...operatorRows,
+      [],
+      ['Généré le', formatDate(now, 'dd/MM/yyyy HH:mm', 'fr')],
+      ['Généré par', txt(this.adminName)],
+    ];
+    const wsRecap = XLSX.utils.aoa_to_sheet(recap);
+    wsRecap['!cols'] = [{ wch: 22 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 18 }];
+
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, wsRecap, 'Récapitulatif');
+    XLSX.utils.book_append_sheet(wb, wsDetail, 'Bénéficiaires');
+
+    XLSX.writeFile(wb, `${fileSafe(this.organizationName)}_${fileSafe(this.orderReference)}_detail.xlsx`);
   }
 
   retour(): void {
@@ -229,3 +357,4 @@ export class PaymentExecutionDetailsComponent implements OnInit {
     }
   }
 }
+
