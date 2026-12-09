@@ -40,6 +40,7 @@ const MOCK_DATA: CreditHistoryRow[] = [
 })
 export class SocietyCreditHistoryComponent implements OnInit {
   organizationId = '';
+  organizationName = '';
   isLoading = true;
   isExporting = false;
 
@@ -67,6 +68,10 @@ export class SocietyCreditHistoryComponent implements OnInit {
 
   ngOnInit(): void {
     this.organizationId = this.route.snapshot.paramMap.get('id') ?? '';
+    this.organizationName =
+      this.route.snapshot.queryParamMap.get('name') ??
+      history.state?.organizationName ??
+    '';
     this.load();
   }
 
@@ -79,7 +84,9 @@ export class SocietyCreditHistoryComponent implements OnInit {
       (!startDate || r.date >= startDate) &&
       (!endDate || r.date <= endDate) &&
       (!initiator || r.initiatorId === initiator),
-    );
+    )
+    .sort((a, b) => b.date.localeCompare(a.date)); // plus récent → plus ancien
+
   }
 
   load(): void {
@@ -142,19 +149,84 @@ export class SocietyCreditHistoryComponent implements OnInit {
   nextPage(): void { if (this.pageIndex < this.totalPages - 1) this.goToPage(this.pageIndex + 2); }
 
   // ---------- Export ----------
-  exportList(): void {
-    if (!this.totalItems || this.isExporting) return;
-    this.isExporting = true;
-    const all = this.filtered();
-    const sheet = XLSX.utils.aoa_to_sheet([
-      ['Libellé / opération', 'Date', 'Montant', 'Initiateur', 'Adresse mail', 'Numéro de téléphone'],
-      ...all.map((r) => [r.label, r.date.split('-').reverse().join('/'), r.amount, r.initiatorName, r.email, r.phone]),
-    ]);
-    const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, sheet, 'Historique des crédits');
-    XLSX.writeFile(wb, 'historique-des-credits.xlsx');
-    this.isExporting = false;
-  }
+  // exportList(): void {
+  //   if (!this.totalItems || this.isExporting) return;
+  //   this.isExporting = true;
+  //   const all = this.filtered();
+  //   const sheet = XLSX.utils.aoa_to_sheet([
+  //     ['Libellé / opération', 'Date', 'Montant', 'Initiateur', 'Adresse mail', 'Numéro de téléphone'],
+  //     ...all.map((r) => [r.label, r.date.split('-').reverse().join('/'), r.amount, r.initiatorName, r.email, r.phone]),
+  //   ]);
+  //   const wb = XLSX.utils.book_new();
+  //   XLSX.utils.book_append_sheet(wb, sheet, 'Historique des crédits');
+  //   XLSX.writeFile(wb, 'historique-des-credits.xlsx');
+  //   this.isExporting = false;
+  // }
+
+  // ---------- Export ----------
+    exportList(): void {
+      if (!this.totalItems || this.isExporting) return;
+      this.isExporting = true;
+      try {
+        const all = this.filtered();
+        const sheet = XLSX.utils.aoa_to_sheet([
+          ['Libellé / opération', 'Date', 'Montant', 'Initiateur', 'Adresse mail', 'Numéro de téléphone'],
+          ...all.map((r) => [
+            this.safeText(r.label),
+            r.date.split('-').reverse().join('/'),
+            r.amount, // reste numérique
+            this.safeText(r.initiatorName),
+            this.safeText(r.email),
+            this.safePhone(r.phone),
+          ]),
+        ]);
+
+        // Format numérique + largeur des colonnes
+        for (let i = 2; i <= all.length + 1; i++) {
+          const cell = sheet['C' + i];
+          if (cell) cell.z = '#,##0';
+        }
+        sheet['!cols'] = [{ wch: 28 }, { wch: 12 }, { wch: 14 }, { wch: 22 }, { wch: 28 }, { wch: 20 }];
+
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, sheet, 'Historique des crédits');
+        XLSX.writeFile(wb, this.buildFileName());
+
+        this.traceExport(all.length);
+      } finally {
+        this.isExporting = false;
+      }
+    }
+
+    /** [Société]historique-credits[AAAAMMJJHHMM].xlsx */
+    private buildFileName(): string {
+      const d = new Date();
+      const p = (n: number) => String(n).padStart(2, '0');
+      const stamp = `${d.getFullYear()}${p(d.getMonth() + 1)}${p(d.getDate())}${p(d.getHours())}${p(d.getMinutes())}`;
+      const company = this.organizationName.replace(/[\\/:*?"<>|\s]+/g, '');
+      return `${company}historique-credits${stamp}.xlsx`;
+    }
+
+    /** Neutralise l'injection de formules (=, +, -, @, tab, retour chariot). */
+    private safeText(value: string): string {
+      return /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+    }
+
+    /** Un numéro de téléphone commence légitimement par « + » : on ne le préfixe pas s'il ne contient que chiffres/espaces. */
+    private safePhone(value: string): string {
+      return /^\+?[\d\s]+$/.test(value) ? value : this.safeText(value);
+    }
+
+    /** Traçage de l'export dans le journal d'audit. */
+    private traceExport(rowCount: number): void {
+      // TODO: brancher la mutation GraphQL fournie par le backend, par exemple :
+      // this.apollo.mutate({ mutation: LOG_EXPORT, variables: {
+      //   organizationId: this.organizationId,
+      //   type: 'CREDIT_HISTORY_EXPORT',
+      //   filters: this.applied,
+      //   rowCount,
+      // }}).subscribe();
+    }
 
   retour(): void {
     this.router.navigate(['/dashboard/society']);
