@@ -300,15 +300,16 @@ export class PaymentExecutionDetailsComponent implements OnInit {
       txt(p.operator),
       p.amount,
       p.fees,
-      txt(p.reason),
       p.amount + p.fees,
+      txt(p.reason),  
       txt(this.statusLabel(p.status)), // même libellé que l'écran
       txt(p.failureReason),
       fmtDate(p.executedAt),
     ]);
+   
     const wsDetail = XLSX.utils.aoa_to_sheet([header, ...body]);
-    wsDetail['!cols'] = [18, 18, 16, 14, 16, 14, 30, 14, 30, 18].map((wch) => ({ wch }));
-    
+    wsDetail['!cols'] = [18, 18, 16, 14, 16, 14, 18, 30, 14, 30, 18].map((wch) => ({ wch }));
+
     // --- Feuille « Récapitulatif » ---
     const statusRows = (Object.keys(STATUS_LABELS) as TxStatus[]).map((s) => {
       const list = this.payments.filter((p) => p.status === s);
