@@ -259,6 +259,7 @@ export type Credit = {
   numeroOperation?: Maybe<Scalars['String']['output']>;
   operation: Scalars['String']['output'];
   organization?: Maybe<Scalars['String']['output']>;
+  reference?: Maybe<Scalars['String']['output']>;
   type: OperationType;
   updatedAt: Scalars['DateTime']['output'];
 };
@@ -266,6 +267,7 @@ export type Credit = {
 export type CreditInput = {
   amount: Scalars['Float']['input'];
   operation: Scalars['String']['input'];
+  reference?: InputMaybe<Scalars['String']['input']>;
 };
 
 export type Demande = {
