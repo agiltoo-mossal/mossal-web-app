@@ -32,6 +32,8 @@ import { OrganizationBalanceModule } from './components/organization-balance/org
 import { SocietyDemandesComponent } from './components/society-demandes/society-demandes.component';
 import { SocietyPaymentsComponent } from './components/society-payments/society-payments.component';
 import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
+import { CreditConfirmDialogComponent } from './components/add-credit/credit-confirm-dialog.component';
+import { MatDialogModule } from '@angular/material/dialog';
 
 @NgModule({
   declarations: [
@@ -40,8 +42,9 @@ import { SocietyCreditHistoryComponent } from './components/society-credit-histo
     CreateSocietyComponent,
     EditSocietyComponent,
     FormSocietyComponent,
-    DetailSocietyComponent,
+    DetailSocietyComponent, 
     AddCreditComponent,
+    CreditConfirmDialogComponent,
     OperationChartsComponent,
     SocietyDemandesComponent,
     SocietyPaymentsComponent,
@@ -69,7 +72,9 @@ import { SocietyCreditHistoryComponent } from './components/society-credit-histo
     Ng2GoogleChartsModule,
     NgApexchartsModule,
     FrenchDatePipe,
-    OrganizationBalanceModule
+    OrganizationBalanceModule,
+    CommonModule,                   
+    MatDialogModule, 
 
   ],
   exports: [SocietyComponent],

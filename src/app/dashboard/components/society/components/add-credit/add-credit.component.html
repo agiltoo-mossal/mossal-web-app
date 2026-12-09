@@ -1,49 +1,72 @@
 <div style="display: flex; gap: 5px; color: #11167a; font-size: 16px">
-    <a routerLink="/dashboard/society"><span>{{ "<" }}</span>retour</a>
+  <a routerLink="/dashboard/society"><span>{{ "<" }}</span>retour</a>
 </div>
 
-<h2 class="container-title-setting">
-    <span>{{ formText }}</span>
-</h2>
+<h2 class="container-title-setting"><span>{{ formText }}</span></h2>
 
 <div class="creation-compte">
-    <form class="form" [formGroup]="creditForm" (ngSubmit)="submitForm()">
-        <div class="form-row single-column">
-            <div class="form-group">
-                <label for="organization">Entreprise</label>
-                <input type="text" id="organization" disabled [value]="society" />
-            </div>
-        </div>
+  <form class="form" [formGroup]="creditForm" (ngSubmit)="submitForm()">
 
-        <div class="form-row">
-            <div class="form-group">
-                <label for="amount">Montant du crédit <span class="color-danger">*</span></label>
-                <input type="number" id="amount" formControlName="amount" placeholder="500 000" />
-                <div *ngIf="creditForm.get('amount')?.invalid && creditForm.get('amount')?.touched"
-                    class="error-message">
-                    <span *ngIf="creditForm.get('amount')?.errors?.['required']">Ce champ est
-                        obligatoire.
-                    </span>
-                    <span *ngIf="creditForm.get('amount')?.errors?.['pattern']">
-                        Le montant doit être positif.
-                    </span>
-                </div>
-            </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="organization">Entreprise</label>
+        <input type="text" id="organization" disabled [value]="society" />
+      </div>
+      <div class="form-group">
+        <label for="balance">Solde actuel (XOF)</label>
+        <input type="text" id="balance" disabled [value]="currentBalance | number:'1.0-0':'fr'" />
+      </div>
+    </div>
 
-            <div class="form-group">
-                <label for="operation">Libellé d'opération <span class="color-danger">*</span></label>
-                <input type="text" id="operation" formControlName="operation" placeholder="Recharge" />
-                <div *ngIf="creditForm.get('operation')?.invalid && creditForm.get('operation')?.touched"
-                    class="error-message">
-                    <span *ngIf="creditForm.get('operation')?.errors?.['required']">Ce champ est
-                        obligatoire.</span>
-                </div>
-            </div>
+    <div class="form-row">
+      <div class="form-group">
+        <label for="amount">Montant du crédit (XOF) <span class="color-danger">*</span></label>
+        <input type="number" id="amount" formControlName="amount" placeholder="500 000" min="1" step="1" />
+        <div *ngIf="creditForm.get('amount').invalid && creditForm.get('amount').touched" class="error-message">
+          <span>Le montant doit être un nombre supérieur à 0.</span>
         </div>
-        <div class="form-row">
-            <button type="submit" [disabled]="creditForm.invalid" class="submit-button">
-                Enregistrer
-            </button>
+      </div>
+
+      <div class="form-group">
+        <label for="reference">Référence / Justificatif <span class="color-danger">*</span></label>
+        <input type="text" id="reference" formControlName="reference" placeholder="Ex. VIR-2026-0042" />
+        <div *ngIf="creditForm.get('reference').invalid && creditForm.get('reference').touched" class="error-message">
+          <span *ngIf="creditForm.get('reference').hasError('duplicate')">Cette référence a déjà été utilisée.</span>
+          <span *ngIf="creditForm.get('reference').hasError('required')">Ce champ est obligatoire.</span>
         </div>
-    </form>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="creditMode">Mode de crédit <span class="color-danger">*</span></label>
+        <select id="creditMode" formControlName="creditMode">
+          <option value="" disabled>Choisir le mode de crédit</option>
+          <option *ngFor="let m of creditModes" [value]="m.value">{{ m.label }}</option>
+        </select>
+        <div *ngIf="creditForm.get('creditMode').invalid && creditForm.get('creditMode').touched" class="error-message">
+          <span>Ce champ est obligatoire.</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-row">
+      <div class="form-group">
+        <label for="comment">Commentaire</label>
+        <textarea id="comment" formControlName="comment" rows="4" maxlength="500"
+          placeholder="Laisser un commentaire"></textarea>
+      </div>
+    </div>
+
+    <div class="form-row actions">
+      <button type="submit" [disabled]="creditForm.invalid || isLoading" class="submit-button">
+        Enregistrer
+      </button>
+      <button type="button" class="cancel-button" (click)="cancel()" [disabled]="isLoading">
+        Annuler
+      </button>
+    </div>
+  </form>
 </div>
+
+

@@ -106,3 +106,28 @@ button {
 .color-danger {
     color: #ff0000;
 }
+
+textarea {
+  padding: 10px;
+  font-size: 14px;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  outline: none;
+  resize: vertical;
+
+  &:focus { border-color: #000066; }
+}
+
+input:disabled { background: #f0f0f0; }
+
+.actions { gap: 16px; }
+
+.submit-button:disabled { opacity: 0.5; cursor: not-allowed; }
+
+.cancel-button {
+  padding: 12px 20px;
+  border: 1px solid #000066;
+  border-radius: 5px;
+  background: #fff;
+  color: #000066;
+}

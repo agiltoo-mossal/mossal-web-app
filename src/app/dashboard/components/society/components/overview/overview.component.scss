@@ -147,4 +147,53 @@ table .mat-mdc-header-cell {
       flex-shrink: 0;   // l'icône garde sa taille
     }
   }
+
+    .services-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      position: relative;
+      padding-left: 12px;
+      font-size: 13px;
+      white-space: nowrap;
+
+      &::before {
+        content: "";
+        position: absolute;
+        left: 0;
+        top: 50%;
+        width: 4px;
+        height: 4px;
+        border-radius: 50%;
+        background: #33343d;
+        transform: translateY(-50%);
+      }
+    }
+  }
+
+  .status-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 12px;
+    font-size: 12px;
+    font-weight: 500;
+    color: #1b7f3b;
+    background: #e3f6e8;
+
+    &__dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 50%;
+      background: currentColor;
+    }
+
+    &--blocked {
+      color: #c62828;
+      background: #fdeaea;
+    }
+  }
 }
