@@ -1,7 +1,7 @@
 import { Component, EventEmitter, Input, Output } from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { MatTabChangeEvent } from '@angular/material/tabs';
-import { differenceInDays, differenceInMonths } from 'date-fns';
+import { differenceInDays } from 'date-fns';
 import { lastValueFrom } from 'rxjs';
 import { SnackBarService } from 'src/app/shared/services/snackbar.service';
 import {
@@ -23,6 +23,9 @@ import {
 } from 'src/graphql/generated';
 import Swal from 'sweetalert2';
 import { ActivationService } from '../organization/activation.service';
+import { allowedDurations, dueDate } from './calendar-year.util';
+
+const GENERAL_TAB = 'Paramètres généraux';
 
 @Component({
   selector: 'app-organization-setting-salary-refund',
@@ -30,21 +33,16 @@ import { ActivationService } from '../organization/activation.service';
   styleUrl: './organization-setting-salary-refund.component.scss',
 })
 export class OrganizationSettingSalaryRefundComponent {
-  startDate: Date;
-  endDate: Date;
-
   initialStartDate: Date | null = null;
   initialEndDate: Date | null = null;
 
-  isPercentage: boolean = true;
   categories: Partial<CategorySociopro & { error: boolean }>[] = [];
   listCategorieService: Partial<CategorySocioproService>[] = [];
   disableButton: boolean = false; // Par défaut, le bouton de sauvegarde est désactivé
 
-  newCategory: string = '';
-  isActive: boolean = false;
   organization: Organization;
   organisationServiceId: string;
+  isActive: boolean = false;
   activated: boolean = true;
   selectedCategorie: any;
   selectedCategorieId: string;
@@ -52,14 +50,20 @@ export class OrganizationSettingSalaryRefundComponent {
 
   dataForm: any;
   validDate: boolean = true;
+
+  // Limite à l'année civile (propre à l'organisation)
+  limitToCalendarYear = false;
+  generalRefundDuration = 1;
+  readonly currentYear = new Date().getFullYear();
+
   @Output() activeService: EventEmitter<{
     isActive: boolean;
     organisationServiceId: string;
   }> = new EventEmitter();
   @Input() service: Partial<Service>;
+
   constructor(
     private updateService: UpdateOrganisationServiceGQL,
-
     private listCategorieGQL: FetchCategorySocioprosGQL,
     private defineService: CreateOrganistionServiceGQL,
     private snackBarService: SnackBarService,
@@ -79,11 +83,9 @@ export class OrganizationSettingSalaryRefundComponent {
         this.calculateRefundDuration(value.startDate, value.endDate);
       }
 
-      const changed = this.initialStartDate?.getTime() !== value.startDate?.getTime() ||
+      this.disableButton =
+        this.initialStartDate?.getTime() !== value.startDate?.getTime() ||
         this.initialEndDate?.getTime() !== value.endDate?.getTime();
-
-      this.disableButton = changed;
-
     });
   }
 
@@ -98,6 +100,23 @@ export class OrganizationSettingSalaryRefundComponent {
   get dateEnd() {
     return this.formDate.get('endDate');
   }
+
+  get isGeneralTab(): boolean {
+    return this.selectedCategorie?.categorySociopro?.title === GENERAL_TAB;
+  }
+
+  get collaboratorDurations(): number[] {
+    return allowedDurations(this.generalRefundDuration, this.limitToCalendarYear);
+  }
+
+  dueDateLabel(months: number): string {
+    return dueDate(months).toLocaleDateString('fr-FR', {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric',
+    });
+  }
+
   async ngOnInit() {
     this.organization = (await lastValueFrom(this.fetchCurrentAdminGQL.fetch()))
       .data.fetchCurrentAdmin.organization as Organization;
@@ -107,36 +126,29 @@ export class OrganizationSettingSalaryRefundComponent {
           organisationId: this.organization.id,
           serviceId: this.service.id,
         },
-        {
-          fetchPolicy: 'no-cache',
-        }
+        { fetchPolicy: 'no-cache' }
       )
       .subscribe({
         next: (response) => {
-          if (
-            response.data.fetchOrganisationServiceByOrganisationIdAndServiceId
-          ) {
-            const data = response.data
-              ?.fetchOrganisationServiceByOrganisationIdAndServiceId as any;
-            this.organisationServiceId = data?.id;
+          const data = response.data
+            ?.fetchOrganisationServiceByOrganisationIdAndServiceId as any;
+          if (data) {
+            this.organisationServiceId = data.id;
             this.dataForm = data;
-            console.log('data ===>>>>> ', data);
-            this.activated = data?.activated;
+            this.activated = data.activated;
+            this.limitToCalendarYear = !!data.limitToCalendarYear;
+            this.generalRefundDuration = data.refundDuration;
             if (data.activatedAt) {
-              const start = new Date(data?.activatedAt);
+              const start = new Date(data.activatedAt);
               const end = new Date(
-                new Date(data?.activatedAt).getTime() +
-                data?.activationDurationDay * 24 * 60 * 60 * 1000
+                start.getTime() +
+                data.activationDurationDay * 24 * 60 * 60 * 1000
               );
 
               this.initialStartDate = start;
               this.initialEndDate = end;
 
-              this.formDate.setValue({
-                startDate: start,
-                endDate: end,
-              });
-
+              this.formDate.setValue({ startDate: start, endDate: end });
               this.formDate.markAsPristine();
               this.disableButton = false;
             }
@@ -149,14 +161,9 @@ export class OrganizationSettingSalaryRefundComponent {
                 activated: data.activated,
                 activatedAt: data.activatedAt,
                 autoValidate: data.autoValidate,
-                categorySociopro: {
-                  title: 'Paramètres généraux',
-                } as any,
+                categorySociopro: { title: GENERAL_TAB } as any,
               },
-            ];
-            this.listCategorieService = [
-              ...this.listCategorieService,
-              ...(data?.categoriesocioproservices || []),
+              ...(data.categoriesocioproservices || []),
             ];
           } else {
             this.activated = true;
@@ -169,42 +176,26 @@ export class OrganizationSettingSalaryRefundComponent {
                 activated: true,
                 activatedAt: null,
                 autoValidate: true,
-                categorySociopro: {
-                  title: 'Paramètres généraux',
-                } as any,
+                categorySociopro: { title: GENERAL_TAB } as any,
               },
             ];
           }
           this.selectedCategorie = this.listCategorieService[0];
         },
-        error: (err) => {
-          console.log(err);
-        },
+        error: (err) => console.log(err),
       });
+
     this.listCategorieGQL
-      .fetch(
-        {
-          queryConfig: {
-            limit: 10,
-          },
-        },
-        {
-          fetchPolicy: 'no-cache',
-        }
-      )
+      .fetch({ queryConfig: { limit: 10 } }, { fetchPolicy: 'no-cache' })
       .subscribe({
         next: (resp) => {
-          this.categories = resp.data.fetchCategorySociopros.results;
-          this.categories = [...this.categories];
+          this.categories = [...resp.data.fetchCategorySociopros.results];
         },
-        error: (err) => {
-          console.log(err);
-        },
+        error: (err) => console.log(err),
       });
   }
 
   onChangeCategorie(event: Event) {
-    const temp = [...this.listCategorieService];
     const cate = this.categories.find(
       (item) => item?.id == this.selectedCategorieId
     );
@@ -218,47 +209,36 @@ export class OrganizationSettingSalaryRefundComponent {
     }
     if (!this.organisationServiceId) {
       this.snackBarService.showSnackBar(
-        'Veuillez enregistrer les paramètres avant d ajouter une catégorie'
+        'Veuillez enregistrer les paramètres avant d’ajouter une catégorie'
       );
       return;
     }
-    temp.push({
-      activated: true,
-      amount: 0,
-      amountUnit: AmountUnit.Fixed,
-      autoValidate: true,
-      organisationServiceId: this.organisationServiceId,
-      categorySocioproId:
-        this.categories.find((item) => item?.id == this.selectedCategorieId)
-          ?.id || '',
-      categorySociopro: this.categories.find(
-        (item) => item?.id == this.selectedCategorieId
-      ),
-      refundDuration: 1,
-      refundDurationUnit: DurationUnit.Month,
-      activatedAt: null,
-    } as any);
-
-    this.listCategorieService = temp;
+    this.listCategorieService = [
+      ...this.listCategorieService,
+      {
+        activated: true,
+        amount: 0,
+        amountUnit: AmountUnit.Fixed,
+        autoValidate: true,
+        organisationServiceId: this.organisationServiceId,
+        categorySocioproId: cate?.id || '',
+        categorySociopro: cate,
+        refundDuration: 1,
+        refundDurationUnit: DurationUnit.Month,
+        activatedAt: null,
+      } as any,
+    ];
   }
 
   calculateRefundDuration(startDate: Date, endDate: Date) {
     const start = new Date(startDate);
     const end = new Date(endDate);
+    this.validDate = start <= end;
     this.dataForm = {
       ...this.dataForm,
       activatedAt: start.toISOString(),
+      activationDurationDay: this.validDate ? differenceInDays(end, start) : 0,
     };
-    if (start <= end) {
-      const duration = differenceInDays(end, start);
-
-      // approximate month difference
-      this.dataForm['activationDurationDay'] = duration;
-      this.validDate = true;
-    } else {
-      this.dataForm['activationDurationDay'] = 0;
-      this.validDate = false;
-    }
   }
 
   handleServiceActivationChange(isActive: boolean) {
@@ -271,126 +251,114 @@ export class OrganizationSettingSalaryRefundComponent {
     );
   }
 
+  handleCalendarYearLimitChange(limit: boolean) {
+    this.limitToCalendarYear = limit;
+    this.disableButton = true;
+  }
+
   saveSettings() {
-    // if (this.salaryForm.invalid) {
-    //   return;
-    // }
     Swal.fire({
       title: 'Voulez-vous enregistrer les modifications?',
       showCancelButton: true,
       confirmButtonText: 'Oui',
       cancelButtonText: 'Non',
     }).then((result) => {
-      if (result.isConfirmed) {
-        console.log('dataForm', this.dataForm);
+      if (!result.isConfirmed) return;
 
-        // delete this.dataForm.selectedCategory;
-        // delete this.dataForm.startDate;
-        // delete this.dataForm.endDate;
-        // delete this.dataForm.__typename;
-        let {
-          selectedCategory,
-          startDate,
-          endDate,
-          __typename,
-          organizationId,
-          serviceId,
-          amountPercentage,
-          categoriesocioproservices,
-          events,
-          service,
-          organization,
-          id,
-          activationDurationDay,
-          ...dataForm
-        } = this.dataForm;
-        this.dataForm = dataForm;
+      // limitToCalendarYear est retiré ici : il ne doit pas partir
+      // dans l'input des catégories (rejet GraphQL sinon).
+      const {
+        selectedCategory,
+        startDate,
+        endDate,
+        __typename,
+        organizationId,
+        serviceId,
+        amountPercentage,
+        categoriesocioproservices,
+        events,
+        service,
+        organization,
+        id,
+        activationDurationDay,
+        limitToCalendarYear,
+        ...dataForm
+      } = this.dataForm ?? {};
+      this.dataForm = dataForm;
 
-        // delete this.dataForm?.id;
-        //   console.log(this.selectedCategorie);
-        if (
-          this.selectedCategorie.categorySociopro.title == 'Paramètres généraux'
-        ) {
-          const startDate = this.dateStart.getRawValue();
-          const endDate = this.dateEnd.getRawValue();
-
-          if (this.formDate.invalid) {
-            this.formDate.markAllAsTouched();
-            return;
-          }
-
-          const activationPayload = {
-            activated: this.activated,
-            activatedAt: startDate ? new Date(startDate).toISOString() : null,
-            activationDurationDay: startDate && endDate ? differenceInDays(new Date(endDate), new Date(startDate)) : null,
-          };
-          if (this.organisationServiceId) {
-            this.updateOrganisationService(this.organisationServiceId, {
-              ...this.dataForm,
-              ...activationPayload,
-            });
-          } else {
-            this.createOrganisationService(
-              {
-                ...this.dataForm,
-                ...activationPayload,
-              },
-              this.organization.id,
-              this.service.id
-            );
-          }
-        } else {
-          delete this.dataForm?.activatedAt;
-          delete this.dataForm?.activationDurationDay;
-          let selectedUpdate = this.listCategorieService.find(
-            (item) =>
-              item?.id === this.selectedCategorie?.id &&
-              item?.id &&
-              this.selectedCategorie?.id
-          );
-          if (!selectedUpdate) {
-            this.createCategorySocioproServiceGQL
-              .mutate({
-                categorySocioproId: this.selectedCategorie.categorySocioproId,
-                categorySocioproServiceInput: {
-                  ...this.dataForm,
-                },
-                organisationServiceId: this.organisationServiceId,
-              })
-              .subscribe({
-                next: (response) => {
-                  this.snackBarService.showSnackBar(
-                    `Nouvelles Paramètragres de plafond enregistrés sur le service ${this.selectedCategorie.categorySociopro?.title}`
-                  );
-                },
-                error: (err) => {
-                  this.snackBarService.showSnackBar(
-                    "Une erreur est survenue lors de l'enregistrement des paramètres du service"
-                  );
-                },
-              });
-          } else {
-            this.updateCategorySocioproServiceGQL
-              .mutate({
-                categorySocioproServiceId: selectedUpdate.id,
-                categorySocioproServiceInput: {
-                  ...this.dataForm,
-                },
-              })
-              .subscribe({
-                next: (response) => {
-                  this.snackBarService.showSnackBar('Paramètres enregistrés');
-                },
-                error: (err) => {
-                  this.snackBarService.showSnackBar(
-                    'Une configuration est deja mise en place'
-                  );
-                },
-              });
-          }
-        }
+      if (this.isGeneralTab) {
+        this.saveGeneralSettings();
+      } else {
+        this.saveCategorySettings();
       }
     });
+  }
+
+  private saveGeneralSettings() {
+    if (this.formDate.invalid) {
+      this.formDate.markAllAsTouched();
+      return;
+    }
+    const start = this.dateStart.getRawValue();
+    const end = this.dateEnd.getRawValue();
+    const payload = {
+      ...this.dataForm,
+      activated: this.activated,
+      activatedAt: start ? new Date(start).toISOString() : null,
+      activationDurationDay:
+        start && end ? differenceInDays(new Date(end), new Date(start)) : null,
+      limitToCalendarYear: this.limitToCalendarYear,
+    };
+
+    if (this.organisationServiceId) {
+      this.updateOrganisationService(this.organisationServiceId, payload);
+    } else {
+      this.createOrganisationService(
+        payload,
+        this.organization.id,
+        this.service.id
+      );
+    }
+  }
+
+  private saveCategorySettings() {
+    delete this.dataForm?.activatedAt;
+    const selectedUpdate = this.listCategorieService.find(
+      (item) => item?.id && item.id === this.selectedCategorie?.id
+    );
+
+    if (!selectedUpdate) {
+      this.createCategorySocioproServiceGQL
+        .mutate({
+          categorySocioproId: this.selectedCategorie.categorySocioproId,
+          categorySocioproServiceInput: { ...this.dataForm },
+          organisationServiceId: this.organisationServiceId,
+        })
+        .subscribe({
+          next: () =>
+            this.snackBarService.showSnackBar(
+              `Nouveaux paramètres de plafond enregistrés sur le service ${this.selectedCategorie.categorySociopro?.title}`
+            ),
+          error: () =>
+            this.snackBarService.showSnackBar(
+              "Une erreur est survenue lors de l'enregistrement des paramètres du service"
+            ),
+        });
+    } else {
+      this.updateCategorySocioproServiceGQL
+        .mutate({
+          categorySocioproServiceId: selectedUpdate.id,
+          categorySocioproServiceInput: { ...this.dataForm },
+        })
+        .subscribe({
+          next: () =>
+            this.snackBarService.showSnackBar('Paramètres enregistrés'),
+          error: () =>
+            this.snackBarService.showSnackBar(
+              'Une configuration est déjà mise en place'
+            ),
+        });
+    }
   }
 
   createOrganisationService(
@@ -399,18 +367,10 @@ export class OrganizationSettingSalaryRefundComponent {
     serviceId: string
   ) {
     this.defineService
-      .mutate({
-        organisationId,
-        serviceId,
-        organisationServiceInput,
-      })
+      .mutate({ organisationId, serviceId, organisationServiceInput })
       .subscribe({
-        next: (response) => {
-          console.log('response', response);
-          this.snackBarService.showSnackBar(
-            'Paramètres du service enregistrés'
-          );
-        },
+        next: () =>
+          this.snackBarService.showSnackBar('Paramètres du service enregistrés'),
         error: (err) => {
           console.log(err);
           this.snackBarService.showSnackBar(
@@ -425,17 +385,10 @@ export class OrganizationSettingSalaryRefundComponent {
     organisationServiceInput: OrganisationServiceUpdateInput
   ) {
     this.updateService
-      .mutate({
-        organisationServiceId,
-        organisationServiceInput,
-      })
+      .mutate({ organisationServiceId, organisationServiceInput })
       .subscribe({
-        next: (response) => {
-          console.log('response', response);
-          this.snackBarService.showSnackBar(
-            'Paramètres du service enregistrés'
-          );
-        },
+        next: () =>
+          this.snackBarService.showSnackBar('Paramètres du service enregistrés'),
         error: (err) => {
           console.log(err);
           this.snackBarService.showSnackBar(
@@ -444,14 +397,18 @@ export class OrganizationSettingSalaryRefundComponent {
         },
       });
   }
+
   onSettingChange(event: any) {
     this.disableButton = false;
     if (event.saveData) {
       this.disableButton = true;
-      const tempForm = event?.dataForm;
-      this.dataForm = { ...this.dataForm, ...tempForm };
+      this.dataForm = { ...this.dataForm, ...event?.dataForm };
+      if (this.isGeneralTab && event.dataForm?.refundDuration != null) {
+        this.generalRefundDuration = Number(event.dataForm.refundDuration);
+      }
     }
   }
+
   onTabChange(event: MatTabChangeEvent) {
     this.selectedCategorie = this.listCategorieService[event.index];
   }
