@@ -181,6 +181,7 @@ query FetchOrganisationServiceByOrganisationIdAndServiceId(
     activatedAt
     activationDurationDay
     autoValidate
+    limitToCalendarYear
     organizationId
     serviceId
     organization {

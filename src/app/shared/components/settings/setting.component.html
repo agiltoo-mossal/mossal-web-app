@@ -134,9 +134,13 @@
             placeholder="12 mois"
             formControlName="refundDuration"
           />
+          <span class="currency-symbol" *ngIf="lockedRefundDuration != null">mois</span>
           <!-- [(ngModel)]="data.refundDuration" -->
         </div>
       </div>
+      <p class="locked-duration" *ngIf="!hideRemboursment && lockedRefundDuration != null">
+        Durée calculée automatiquement (limite à l'année civile).
+      </p>
       <div>
         <mat-error
           *ngIf="

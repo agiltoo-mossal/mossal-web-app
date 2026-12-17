@@ -52,6 +52,7 @@ input:checked + .slider:before {
 /* Date d'activation */
 .activation-date {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 8px;
   label{
@@ -67,6 +68,13 @@ input:checked + .slider:before {
 }
 }
 
+
+/* Les onglets de catégories ne doivent pas élargir la page :
+   s'ils sont trop nombreux, Material affiche ses flèches de défilement. */
+mat-tab-group {
+  width: 0;
+  min-width: 100%;
+}
 
 /* Sélection des catégories */
 .category-selection {

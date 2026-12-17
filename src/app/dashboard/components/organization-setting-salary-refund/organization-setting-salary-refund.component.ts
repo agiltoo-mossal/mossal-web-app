@@ -23,7 +23,7 @@ import {
 } from 'src/graphql/generated';
 import Swal from 'sweetalert2';
 import { ActivationService } from '../organization/activation.service';
-import { allowedDurations, dueDate } from './calendar-year.util';
+import { allowedDurations, dueDate, remainingMonthsInYear } from './calendar-year.util';
 
 const GENERAL_TAB = 'Paramètres généraux';
 
@@ -105,12 +105,25 @@ export class OrganizationSettingSalaryRefundComponent {
     return this.selectedCategorie?.categorySociopro?.title === GENERAL_TAB;
   }
 
+  get deadlineDay(): number | undefined {
+    return this.organization?.demandeDeadlineDay ?? undefined;
+  }
+
+  /** Durée imposée par la limite à l'année civile, null si la limite est inactive. */
+  get lockedRefundDuration(): number | null {
+    return this.limitToCalendarYear
+      ? remainingMonthsInYear(this.deadlineDay)
+      : null;
+  }
+
   get collaboratorDurations(): number[] {
-    return allowedDurations(this.generalRefundDuration, this.limitToCalendarYear);
+    return allowedDurations(
+      this.lockedRefundDuration ?? this.generalRefundDuration
+    );
   }
 
   dueDateLabel(months: number): string {
-    return dueDate(months).toLocaleDateString('fr-FR', {
+    return dueDate(months, this.deadlineDay).toLocaleDateString('fr-FR', {
       day: 'numeric',
       month: 'short',
       year: 'numeric',
@@ -309,6 +322,10 @@ export class OrganizationSettingSalaryRefundComponent {
         start && end ? differenceInDays(new Date(end), new Date(start)) : null,
       limitToCalendarYear: this.limitToCalendarYear,
     };
+    if (this.limitToCalendarYear) {
+      // On conserve la durée configurée : elle revient si la limite est désactivée.
+      payload.refundDuration = this.generalRefundDuration;
+    }
 
     if (this.organisationServiceId) {
       this.updateOrganisationService(this.organisationServiceId, payload);
@@ -323,6 +340,12 @@ export class OrganizationSettingSalaryRefundComponent {
 
   private saveCategorySettings() {
     delete this.dataForm?.activatedAt;
+    const categorySocioproServiceInput = { ...this.dataForm };
+    if (this.limitToCalendarYear) {
+      // Durée en lecture seule : on garde celle configurée pour la catégorie.
+      categorySocioproServiceInput.refundDuration =
+        this.selectedCategorie?.refundDuration;
+    }
     const selectedUpdate = this.listCategorieService.find(
       (item) => item?.id && item.id === this.selectedCategorie?.id
     );
@@ -331,7 +354,7 @@ export class OrganizationSettingSalaryRefundComponent {
       this.createCategorySocioproServiceGQL
         .mutate({
           categorySocioproId: this.selectedCategorie.categorySocioproId,
-          categorySocioproServiceInput: { ...this.dataForm },
+          categorySocioproServiceInput,
           organisationServiceId: this.organisationServiceId,
         })
         .subscribe({
@@ -348,7 +371,7 @@ export class OrganizationSettingSalaryRefundComponent {
       this.updateCategorySocioproServiceGQL
         .mutate({
           categorySocioproServiceId: selectedUpdate.id,
-          categorySocioproServiceInput: { ...this.dataForm },
+          categorySocioproServiceInput,
         })
         .subscribe({
           next: () =>
