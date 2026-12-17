@@ -13,32 +13,36 @@
       <div class="activation-date">
         <label style="margin-bottom: 19px; padding: 0 12px">Date d'activation</label>
         <form class="date-inputs" [formGroup]="formDate">
-          <label style="margin-bottom: 19px; padding: 0 12px">Date de début</label>
-          <div class="date-input">
-            <mat-form-field appearance="outline" class="form-field">
-              <input matInput [matDatepicker]="startPicker" formControlName="startDate" placeholder="Date de début"
-                required />
-              <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
-              <mat-datepicker #startPicker></mat-datepicker>
-              <mat-error *ngIf="dateStart?.errors?.['required']">
-                La date de début est requise.
-              </mat-error>
-            </mat-form-field>
+          <div class="date-group">
+            <label style="margin-bottom: 19px; padding: 0 12px">Date de début</label>
+            <div class="date-input">
+              <mat-form-field appearance="outline" class="form-field">
+                <input matInput [matDatepicker]="startPicker" formControlName="startDate" placeholder="Date de début"
+                  required />
+                <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
+                <mat-datepicker #startPicker></mat-datepicker>
+                <mat-error *ngIf="dateStart?.errors?.['required']">
+                  La date de début est requise.
+                </mat-error>
+              </mat-form-field>
+            </div>
           </div>
-          <label style="margin-bottom: 19px; padding: 0 12px">Date de fin</label>
-          <div class="date-input">
-            <mat-form-field appearance="outline" class="form-field">
-              <input matInput [matDatepicker]="endPicker" formControlName="endDate" placeholder="Date de fin"
-                required />
-              <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
-              <mat-datepicker #endPicker></mat-datepicker>
-              <mat-error *ngIf="dateEnd?.errors?.['required']">
-                La date de fin est requise.
-              </mat-error>
-              <mat-error *ngIf="dateEnd?.errors?.['pastDate']">
-                La date de fin est déjà dépassée.
-              </mat-error>
-            </mat-form-field>
+          <div class="date-group">
+            <label style="margin-bottom: 19px; padding: 0 12px">Date de fin</label>
+            <div class="date-input">
+              <mat-form-field appearance="outline" class="form-field">
+                <input matInput [matDatepicker]="endPicker" formControlName="endDate" placeholder="Date de fin"
+                  required />
+                <mat-datepicker-toggle matSuffix [for]="endPicker"></mat-datepicker-toggle>
+                <mat-datepicker #endPicker></mat-datepicker>
+                <mat-error *ngIf="dateEnd?.errors?.['required']">
+                  La date de fin est requise.
+                </mat-error>
+                <mat-error *ngIf="dateEnd?.errors?.['pastDate']">
+                  La date de fin est déjà dépassée.
+                </mat-error>
+              </mat-form-field>
+            </div>
           </div>
         </form>
       </div>
@@ -61,7 +65,7 @@
 
         <mat-tab-group animationDuration="0ms" (selectedTabChange)="onTabChange($event)">
           <mat-tab *ngFor="let categorie of listCategorieService" [label]="categorie?.categorySociopro?.title">
-            <app-setting [data]="categorie" [hideToggleService]="
+            <app-setting [data]="categorie" [lockedRefundDuration]="lockedRefundDuration" [hideToggleService]="
                 categorie?.categorySociopro?.title !== 'Paramètres généraux'
               " [categorie]="categorie.categorySociopro" (settingChange)="onSettingChange($event)"></app-setting>
           </mat-tab>
@@ -74,8 +78,8 @@
           <div>
             <h4>Limiter les remboursements à l'année civile</h4>
             <p>
-              Le collaborateur ne peut pas choisir une durée dont l'échéance dépasse le 31 décembre de l'année
-              en cours. Ce paramètre ne concerne que cette organisation.
+              La durée de remboursement est calculée automatiquement, pour toutes les catégories, afin que la
+              dernière échéance ne dépasse pas le 31 décembre de l'année en cours. Elle diminue chaque mois.
             </p>
           </div>
           <app-toggle-slide [firstText]="'Actif'" [secondText]="'Inactif'" [value]="limitToCalendarYear"

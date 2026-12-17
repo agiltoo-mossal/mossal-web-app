@@ -128,6 +128,9 @@ export class OrganizationSettingEventComponent {
             >;
           this.dataForm = this.info;
           if (this.info) {
+            // Propre à « Avance sur plusieurs mois » : refusé dans l'input des catégories
+            const { limitToCalendarYear, ...serviceData } = this.info as any;
+            this.dataForm = serviceData;
             this.fetchEvents(this.organisationServiceId);
           } else {
             this.activated.value = true;

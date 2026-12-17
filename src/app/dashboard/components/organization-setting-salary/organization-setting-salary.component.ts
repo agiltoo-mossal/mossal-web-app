@@ -115,7 +115,9 @@ export class OrganizationSettingSalaryComponent {
             const data = response.data
               ?.fetchOrganisationServiceByOrganisationIdAndServiceId as any;
             this.organisationServiceId = data?.id;
-            this.dataForm = data;
+            // Propre à « Avance sur plusieurs mois » : refusé dans l'input des catégories
+            const { limitToCalendarYear, ...serviceData } = data;
+            this.dataForm = serviceData;
             this.activated = data?.activated;
             if (data.activatedAt) {
               const start = new Date(data?.activatedAt);
