@@ -10,6 +10,7 @@ import { DetailSocietyComponent } from './components/detail-society/detail-socie
 import { SocietyDemandesComponent } from './components/society-demandes/society-demandes.component';
 import { SocietyPaymentsComponent } from './components/society-payments/society-payments.component';
 import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
+import { DebitOperationComponent } from './components/debit-operation/debit-operation.component';
 // import { DetailSocietyComponent } from './components/detail-society/detail-society.component';
 
 const routes: Routes = [
@@ -37,6 +38,10 @@ const routes: Routes = [
       {
         path: 'add-credit/:id',
         component: AddCreditComponent,
+      },
+      {
+         path: 'debit/:id', 
+        component: DebitOperationComponent 
       },
       {
         path: 'demandes/:id',

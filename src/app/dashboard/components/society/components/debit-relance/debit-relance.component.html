@@ -1,0 +1,100 @@
+<div class="page">
+  <button type="button" class="btn" (click)="back()">← Retour à la liste des sociétés</button>
+
+  <div class="alert" *ngIf="remaining > 0">
+    <h2>⚠️ Provision insuffisante — {{ organization }}</h2>
+    <p>Le débit de {{ format(debitAmount) }} XOF (frais de licence) du {{ debitDate }} n’a pas pu être exécuté.
+      Solde actuel : {{ format(balance) }} XOF · reste dû : {{ format(remaining) }} XOF.</p>
+  </div>
+
+  <div class="layout">
+    <section class="card">
+      <h2>Relancer l’organisation — {{ organization }}</h2>
+      <p class="hint">Relance manuelle · reste dû {{ format(remaining) }} XOF (frais de licence)</p>
+
+      <span class="label">Destinataires *</span>
+      <label class="choice block" *ngFor="let r of recipients" [class.on]="r.checked">
+        <input type="checkbox" [(ngModel)]="r.checked" />
+        <span><strong>{{ r.label }}</strong><small class="hint">{{ r.detail }}</small></span>
+      </label>
+
+      <span class="label">Canal d’envoi *</span>
+      <div class="channels">
+        <label class="choice" *ngFor="let c of channels" [class.on]="c.checked">
+          <input type="checkbox" [(ngModel)]="c.checked" /> {{ c.label }}
+        </label>
+      </div>
+
+      <label class="label" for="subject">Objet *</label>
+      <input id="subject" type="text" [(ngModel)]="subject" />
+
+      <label class="label" for="message">Message *</label>
+      <textarea id="message" rows="10" [(ngModel)]="message"></textarea>
+
+      <div class="actions">
+        <button type="button" class="btn" (click)="back()">Annuler</button>
+        <button type="button" class="btn primary" [disabled]="!canSend" requiresConfirmation
+          message="Envoyer cette relance ?" [confirmCallback]="send">Envoyer</button>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h2>Aperçu du message</h2>
+      <div class="preview">
+        <p class="hint">De : Mossall<br />À : {{ recipientNames }}</p>
+        <strong>Objet : {{ subject }}</strong>
+        <hr />
+        <p class="body">{{ message }}</p>
+      </div>
+
+      <p class="notice" *ngIf="autoEnabled">Cette relance s’ajoute aux relances automatiques.<br />
+        Prochaine relance automatique : 19/12/2026 · 09:00</p>
+
+      <label class="toggle">
+        <span><strong>Relances automatiques {{ autoEnabled ? 'actives' : 'inactives' }}</strong>
+          <small class="hint">Toutes les 48 h pendant 15 jours</small></span>
+        <input type="checkbox" role="switch" [(ngModel)]="autoEnabled" [disabled]="remaining === 0" />
+      </label>
+
+      <h3>Dernières relances</h3>
+      <div class="history" *ngFor="let h of history">
+        <span>{{ h.date }} · Relance n°{{ h.number }} (automatique)</span>
+        <span class="badge" [class.next]="h.status === 'Prochaine'">{{ h.status }}</span>
+      </div>
+    </aside>
+  </div>
+
+  <section class="card" *ngIf="remaining > 0">
+    <h2>Enregistrer une régularisation</h2>
+    <p class="hint">Virement hors plateforme · reste dû {{ format(remaining) }} XOF</p>
+
+    <div class="fields">
+      <div>
+        <label class="label" for="date">Date de réception *</label>
+        <input id="date" type="date" [(ngModel)]="receptionDate" />
+      </div>
+      <span></span>
+      <div>
+        <label class="label" for="received">Montant reçu (XOF) *</label>
+        <input id="received" #receivedInput type="text" inputmode="numeric" [value]="receivedText"
+          (input)="onAmountInput(receivedInput)" />
+        <p class="error" *ngIf="received && received > remaining">Le montant dépasse le reste dû.</p>
+      </div>
+      <div>
+        <label class="label" for="reference">Référence du virement *</label>
+        <input id="reference" type="text" [(ngModel)]="reference" />
+      </div>
+    </div>
+
+    <button type="button" class="upload" (click)="fileInput.click()">
+      {{ file ? file.name : 'Ajouter un justificatif' }}
+    </button>
+    <input #fileInput type="file" hidden accept=".pdf,.jpg,.jpeg,.png" (change)="onFile(fileInput)" />
+    <p class="error" *ngIf="fileError">{{ fileError }}</p>
+
+    <button type="button" class="btn primary wide" [disabled]="!canRegularize" requiresConfirmation
+      message="Enregistrer cette régularisation ?" [confirmCallback]="regularize">
+      Enregistrer la régularisation
+    </button>
+  </section>
+</div>

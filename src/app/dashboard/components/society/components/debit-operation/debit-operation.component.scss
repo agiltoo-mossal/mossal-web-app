@@ -1,0 +1,106 @@
+$navy: #0b1f5c;
+$border: #e3e8f4;
+$muted: #7a86a3;
+$soft: #f0f5fd;
+
+.debit-page { padding: 24px 40px; color: $navy; }
+
+.back, .btn-cancel, .btn-submit {
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $navy;
+  padding: 10px 24px;
+  cursor: pointer;
+}
+.back { margin-bottom: 20px; }
+
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(240px, 1fr);
+  gap: 24px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid $border;
+  border-radius: 12px;
+  padding: 20px;
+}
+
+.form-card { display: flex; flex-direction: column; min-height: 460px; }
+
+h2, h3 { margin: 0 0 4px; font-size: 16px; }
+h4 { margin: 20px 0 6px; font-size: 13px; }
+.hint { margin: 4px 0; font-size: 12px; color: $muted; }
+.error { margin: 4px 0 0; font-size: 12px; color: #c62828; }
+
+label, legend { margin: 14px 0 6px; font-size: 12px; font-weight: 600; }
+
+input[type='text'], select {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 10px 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  background: #fff;
+  color: $navy;
+  &:focus { outline: 2px solid $navy; outline-offset: -1px; }
+}
+input.readonly { background: $soft; color: $muted; }
+
+fieldset {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 36px;
+  border: 0;
+  padding: 0;
+  margin: 0;
+}
+.mode {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin: 0;
+  padding: 10px 12px;
+  border: 1px solid $border;
+  border-radius: 8px;
+  cursor: pointer;
+  input { accent-color: $navy; }
+  &--active { border-color: $navy; background: $soft; }
+}
+
+.actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: auto; padding-top: 24px; }
+.btn-submit {
+  background: $navy;
+  border-color: $navy;
+  color: #fff;
+  &:disabled { opacity: 0.5; cursor: not-allowed; }
+}
+
+.badge {
+  font-size: 11px;
+  padding: 3px 10px;
+  border-radius: 12px;
+  background: #e8f6ec;
+  color: #1b7f3b;
+  &--blocked { background: #fdecec; color: #c62828; }
+}
+.balance {
+  background: $soft;
+  border-radius: 8px;
+  padding: 12px;
+  margin-top: 16px;
+  strong { display: block; font-size: 20px; }
+}
+
+ul { list-style: none; padding: 0; margin: 0; }
+li { padding: 8px 0; border-bottom: 1px solid $border; font-size: 12px; }
+.row { display: flex; justify-content: space-between; gap: 8px; }
+.row strong { color: #1b7f3b; white-space: nowrap; }
+.row strong.debit { color: #c62828; }
+
+@media (max-width: 900px) {
+  .debit-page { padding: 16px; }
+  .layout { grid-template-columns: 1fr; }
+}
