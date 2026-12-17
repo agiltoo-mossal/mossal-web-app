@@ -115,7 +115,9 @@ export class OrganizationSettingEmergencyComponent {
             const data = response.data
               .fetchOrganisationServiceByOrganisationIdAndServiceId as any;
             this.organisationServiceId = data.id;
-            this.dataForm = data;
+            // Propre à « Avance sur plusieurs mois » : refusé dans l'input des catégories
+            const { limitToCalendarYear, ...serviceData } = data;
+            this.dataForm = serviceData;
 
             this.listCategorieService = [
               {

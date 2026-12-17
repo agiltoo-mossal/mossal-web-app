@@ -1,4 +1,12 @@
-import { Component, EventEmitter, Input, OnInit, Output } from '@angular/core';
+import {
+  Component,
+  EventEmitter,
+  Input,
+  OnChanges,
+  OnInit,
+  Output,
+  SimpleChanges,
+} from '@angular/core';
 import { FormBuilder, FormGroup, Validators } from '@angular/forms';
 import { AmountUnit } from 'src/graphql/generated';
 import { SnackBarService } from '../../services/snackbar.service';
@@ -8,12 +16,14 @@ import { SnackBarService } from '../../services/snackbar.service';
   templateUrl: './setting.component.html',
   styleUrl: './setting.component.scss',
 })
-export class SettingComponent implements OnInit {
+export class SettingComponent implements OnInit, OnChanges {
   @Output() settingChange = new EventEmitter<any>();
   @Input() serviceId: string;
   @Input() hideRemboursment: boolean = false;
   @Input() hideToggleService: boolean = true;
   @Input() categorie: any;
+  /** Durée imposée, affichée en lecture seule. null = durée modifiable. */
+  @Input() lockedRefundDuration: number | null = null;
   @Input() data: any = {
     activated: true,
     AmountUnit: 'Percentage',
@@ -22,10 +32,34 @@ export class SettingComponent implements OnInit {
     autoValidate: true,
   };
   settingForm: FormGroup;
+  private editableRefundDuration: number | null = null;
   constructor(
     private _fb: FormBuilder,
     private snackBarService: SnackBarService
   ) {}
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['lockedRefundDuration'] && this.settingForm) {
+      this.applyRefundDurationLock();
+    }
+  }
+
+  /**
+   * Un champ désactivé est exclu de settingForm.value : la durée calculée
+   * n'est donc jamais émise ni enregistrée à la place de la durée configurée.
+   */
+  private applyRefundDurationLock() {
+    const control = this.settingForm.get('refundDuration');
+    const silent = { emitEvent: false };
+    if (this.lockedRefundDuration != null) {
+      if (control.enabled) this.editableRefundDuration = control.value;
+      control.setValue(this.lockedRefundDuration, silent);
+      control.disable(silent);
+    } else if (control.disabled) {
+      control.setValue(this.editableRefundDuration, silent);
+      control.enable(silent);
+    }
+  }
 
   ngOnInit(): void {
     this.settingForm = this._fb.group({
@@ -70,6 +104,7 @@ export class SettingComponent implements OnInit {
 
       this.settingForm.updateValueAndValidity();
     }
+    this.applyRefundDurationLock();
     this.settingForm.valueChanges.subscribe((value) => {
       if (this.settingForm.valid) {
         const temp = { ...value };
@@ -127,7 +162,9 @@ export class SettingComponent implements OnInit {
     this.settingForm.patchValue({
       activated: isActive,
       amountUnit: this.settingForm.get('amountUnit').value || AmountUnit.Fixed,
-      refundDuration: this.settingForm.get('refundDuration').value || 1,
+      ...(this.lockedRefundDuration == null && {
+        refundDuration: this.settingForm.get('refundDuration').value || 1,
+      }),
       autoValidate: this.settingForm.get('autoValidate').value || true,
     });
     if (this.settingForm.get('amountUnit').value == AmountUnit.Percentage) {
