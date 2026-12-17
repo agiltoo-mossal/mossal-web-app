@@ -3,7 +3,7 @@
     <span>Avance sur salaire remboursable mensuellement</span>
   </div>
   <div class="avance-evenement-container">
-    <!-- Section Activation du service -->
+    <!-- Activation du service -->
     <div class="section flex-center">
       <h3>Activation du service</h3>
       <app-toggle-slide [firstText]="'Actif'" [secondText]="'Inactif'" [value]="activated ?? false"
@@ -13,19 +13,19 @@
       <div class="activation-date">
         <label style="margin-bottom: 19px; padding: 0 12px">Date d'activation</label>
         <form class="date-inputs" [formGroup]="formDate">
-          <label style="margin-bottom: 19px; padding: 0 12px" for="">Date de début</label>
+          <label style="margin-bottom: 19px; padding: 0 12px">Date de début</label>
           <div class="date-input">
             <mat-form-field appearance="outline" class="form-field">
               <input matInput [matDatepicker]="startPicker" formControlName="startDate" placeholder="Date de début"
                 required />
               <mat-datepicker-toggle matSuffix [for]="startPicker"></mat-datepicker-toggle>
               <mat-datepicker #startPicker></mat-datepicker>
-              <mat-error *ngIf="startDate === null">
+              <mat-error *ngIf="dateStart?.errors?.['required']">
                 La date de début est requise.
               </mat-error>
             </mat-form-field>
           </div>
-          <label style="margin-bottom: 19px; padding: 0 12px" for="">Date de fin</label>
+          <label style="margin-bottom: 19px; padding: 0 12px">Date de fin</label>
           <div class="date-input">
             <mat-form-field appearance="outline" class="form-field">
               <input matInput [matDatepicker]="endPicker" formControlName="endDate" placeholder="Date de fin"
@@ -45,13 +45,13 @@
       <mat-error *ngIf="!validDate">
         La date de début doit être inférieure à la date de fin.
       </mat-error>
-      <!-- Section des paramètres -->
+
+      <!-- Paramètres -->
       <div class="section">
         <div class="category-selection">
           <label for="category-selection">Sélectionnez une catégorie</label>
-
-          <select [(ngModel)]="selectedCategorieId" class="custom-select" (change)="onChangeCategorie($event)"
-            name="selectedCategorieId">
+          <select id="category-selection" [(ngModel)]="selectedCategorieId" class="custom-select"
+            (change)="onChangeCategorie($event)" name="selectedCategorieId">
             <option value="" disabled selected>Toutes les catégories</option>
             <option *ngFor="let categorie of categories" [value]="categorie?.id">
               {{ categorie?.title }}
@@ -67,10 +67,67 @@
           </mat-tab>
         </mat-tab-group>
       </div>
-      <button [ngClass]="{
-          'disable-button': !disableButton || formDate.invalid,
-        }" [disabled]="!disableButton || formDate.invalid" (click)="saveSettings()" class="validate-btn">Valider</button>
+
+      <!-- Limite à l'année civile -->
+      <div class="year-limit" *ngIf="isGeneralTab">
+        <div class="year-limit-header">
+          <div>
+            <h4>Limiter les remboursements à l'année civile</h4>
+            <p>
+              Le collaborateur ne peut pas choisir une durée dont l'échéance dépasse le 31 décembre de l'année
+              en cours. Ce paramètre ne concerne que cette organisation.
+            </p>
+          </div>
+          <app-toggle-slide [firstText]="'Actif'" [secondText]="'Inactif'" [value]="limitToCalendarYear"
+            [uniqueId]="'calendarYearLimit'" (toggleChange)="handleCalendarYearLimitChange($event)"></app-toggle-slide>
+        </div>
+        <ng-container *ngIf="limitToCalendarYear">
+          <div class="year-limit-info" *ngIf="collaboratorDurations.length; else noDuration">
+            Échéance maximale : 31 décembre {{ currentYear }}. Durée maximale possible aujourd'hui :
+            {{ collaboratorDurations.length }} mois.
+          </div>
+          <ng-template #noDuration>
+            <div class="year-limit-info blocked">
+              Aucune durée n'est possible avant le 31 décembre {{ currentYear }} : les demandes sont bloquées.
+            </div>
+          </ng-template>
+        </ng-container>
+      </div>
+
+      <button [ngClass]="{ 'disable-button': !disableButton || formDate.invalid }"
+        [disabled]="!disableButton || formDate.invalid" (click)="saveSettings()" class="validate-btn">
+        Valider
+      </button>
     </div>
-    <!-- Liste des événements prévus -->
+  </div>
+
+  <!-- Aperçu côté collaborateur -->
+  <div class="avance-evenement-container preview" *ngIf="isGeneralTab">
+    <h4>Aperçu côté collaborateur</h4>
+    <p>Demande d'avance sur plusieurs mois</p>
+    <div class="preview-box">
+      <ng-container *ngIf="collaboratorDurations.length; else blockedRequest">
+        <label for="preview-duration">Durée de remboursement</label>
+        <select id="preview-duration">
+          <option *ngFor="let months of collaboratorDurations" [value]="months">
+            {{ months }} mois — échéance {{ dueDateLabel(months) }}
+          </option>
+        </select>
+        <div class="year-limit-info" *ngIf="limitToCalendarYear">
+          Durées limitées : remboursement au plus tard le 31 décembre {{ currentYear }}.
+        </div>
+      </ng-container>
+      <ng-template #blockedRequest>
+        <div class="year-limit-info blocked" role="alert">
+          <span *ngIf="limitToCalendarYear; else noConfig">
+            Demande impossible : toute échéance dépasserait le 31 décembre {{ currentYear }}.
+            Vous pourrez faire une demande à partir du 1er janvier {{ currentYear + 1 }}.
+          </span>
+          <ng-template #noConfig>Aucune durée de remboursement n'est configurée.</ng-template>
+        </div>
+      </ng-template>
+      <!-- Aperçu uniquement : le bouton reste inactif -->
+      <button type="button" class="preview-submit" disabled>Envoyer la demande</button>
+    </div>
   </div>
 </div>

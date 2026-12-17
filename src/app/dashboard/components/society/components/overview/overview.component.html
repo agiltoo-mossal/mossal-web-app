@@ -132,8 +132,14 @@
                   <span><img src="assets/img/credit.png" alt="" class="option-icon"></span>
                   <span>Ajouter crédit</span>
                 </div>
-                 <div class="dropdown-option" fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="6px"
+                 <!-- <div class="dropdown-option" fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="6px"
                     routerLink="/dashboard/society/credit-history/{{ row.id ?? row?._id }}">
+                  <span><img src="assets/img/list.png" alt="" class="option-icon"></span>
+                  <span>Historique des crédits</span>
+                </div> -->
+                <div class="dropdown-option" fxLayout="row" fxLayoutAlign="start center" fxLayoutGap="6px"
+                  routerLink="/dashboard/society/credit-history/{{ row.id ?? row?._id }}"
+                  [queryParams]="{ name: row.name }">
                   <span><img src="assets/img/list.png" alt="" class="option-icon"></span>
                   <span>Historique des crédits</span>
                 </div>

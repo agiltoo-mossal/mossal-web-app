@@ -262,3 +262,78 @@
   color: #2d3559;
 }
  
+/* À coller à la fin de organization-setting-salary-refund.component.scss */
+.year-limit {
+  border: 1px solid #fcd980;
+  background: #f0f6ff;
+  border-radius: 8px;
+  padding: 16px 12px 12px;
+  margin-bottom: 16px;
+}
+.year-limit-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 16px;
+}
+.year-limit h4,
+.preview h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #061E5C;
+}
+.year-limit p,
+.preview p {
+  margin: 0;
+  font-size: 13px;
+  color: #6b7280;
+}
+.year-limit-info {
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: #e3f6ec;
+  color: #1f7a4d;
+  font-size: 13px;
+}
+.year-limit-info.blocked {
+  background: #fdecec;
+  color: #b42318;
+}
+.avance-evenement-container.preview {
+  margin-top: 16px;
+}
+.preview-box {
+  margin-top: 10px;
+  padding: 16px 12px;
+  border: 1px solid #dcdcdc;
+  border-radius: 8px;
+  background: #f0f6ff;
+
+  label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: 600;
+    color: #061E5C;
+  }
+  select {
+    width: 100%;
+    padding: 10px;
+    border: 1px solid #dcdcdc;
+    border-radius: 6px;
+    background: white;
+  }
+}
+.preview-submit {
+  width: 100%;
+  margin-top: 10px;
+  padding: 10px;
+  border: none;
+  border-radius: 6px;
+  background: #061E5C;
+  color: white;
+
+  &:disabled {
+    opacity: 0.6;
+  }
+}
