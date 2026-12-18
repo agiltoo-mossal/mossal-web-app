@@ -37,6 +37,14 @@ const routes: Routes = [
   //     ),
   // },
   {
+    // Page publique : lien envoyé par SMS aux nouveaux collaborateurs
+    path: 'download',
+    loadComponent: () =>
+      import('./public/download-app/download-app.component').then(
+        (m) => m.DownloadAppComponent
+      ),
+  },
+  {
     path: 'dashboard',
     loadChildren: () =>
       import('./dashboard/dashboard.module').then((m) => m.DashboardModule),
