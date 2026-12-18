@@ -1,0 +1,20 @@
+<main class="download-page">
+  <div class="card">
+    <img class="logo" src="assets/img/group-logo.png" alt="Mossall" />
+    <h1>Téléchargez l'application Mossall</h1>
+    <p class="subtitle">Connectez-vous avec votre numéro de téléphone et le code secret reçu par SMS.</p>
+
+    <div class="stores" [class.ios-first]="platform === 'ios'">
+      <a class="store android" [class.highlight]="platform === 'android'" [href]="androidUrl" rel="noopener">
+        <span class="store-small">Disponible sur</span>
+        <span class="store-name">Google Play</span>
+        <span class="store-os">Android</span>
+      </a>
+      <a class="store ios" [class.highlight]="platform === 'ios'" [href]="iosUrl" rel="noopener">
+        <span class="store-small">Télécharger dans</span>
+        <span class="store-name">l'App Store</span>
+        <span class="store-os">iPhone</span>
+      </a>
+    </div>
+  </div>
+</main>
