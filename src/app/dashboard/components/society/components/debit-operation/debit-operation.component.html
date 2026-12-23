@@ -1,0 +1,73 @@
+<div class="debit-page">
+  <button type="button" class="back" (click)="back()">← Retour à la liste des sociétés</button>
+
+  <div class="layout">
+    <section class="card form-card">
+      <h2>Opération de débit — frais de licence</h2>
+      <p class="hint">Distincte des opérations de crédit liées aux demandes.</p>
+
+      <label for="label">Libellé</label>
+      <input id="label" type="text" [value]="label" readonly class="readonly" />
+
+      <label for="amount">Montant (XOF) *</label>
+      <input id="amount" #amountInput type="text" inputmode="numeric" autocomplete="off"
+        [value]="amountText" (input)="onAmountInput(amountInput)" />
+      <p class="error" *ngIf="insufficientBalance">Le montant dépasse le solde actuel.</p>
+
+      <fieldset>
+        <legend>Mode de prélèvement *</legend>
+        <label class="mode" [class.mode--active]="mode === 'MANUAL'">
+          <input type="radio" name="mode" value="MANUAL" [(ngModel)]="mode" /> Manuel
+        </label>
+        <label class="mode" [class.mode--active]="mode === 'AUTOMATIC'">
+          <input type="radio" name="mode" value="AUTOMATIC" [(ngModel)]="mode" /> Automatique
+        </label>
+      </fieldset>
+
+      <ng-container *ngIf="mode === 'AUTOMATIC'">
+        <label for="day">Date d’exécution — chaque mois *</label>
+        <select id="day" [(ngModel)]="executionDay">
+          <option *ngFor="let day of days" [ngValue]="day">Le {{ day }}</option>
+        </select>
+        <p class="hint">Prochaine exécution : {{ nextExecution | date: 'dd/MM/yyyy' }}</p>
+      </ng-container>
+
+      <div class="actions">
+        <button type="button" class="btn-cancel" (click)="back()">Annuler</button>
+        <button type="button" class="btn-submit" [disabled]="!isValid || saving" requiresConfirmation
+          [message]="confirmMessage" [confirmCallback]="submit" [confirmCallbackParam]="organizationId">
+          Valider
+        </button>
+      </div>
+    </section>
+
+    <aside class="card">
+      <h3>{{ organizationName }}</h3>
+      <span class="badge" [class.badge--blocked]="blocked">● {{ blocked ? 'Suspendue' : 'Active' }}</span>
+
+      <div class="balance">
+        <span class="hint">Solde actuel</span>
+        <strong>{{ format(balance) }} XOF</strong>
+      </div>
+
+      <h4>Prélèvement automatique</h4>
+      <p class="hint" *ngIf="schedule; else noSchedule">
+        {{ format(schedule.amount) }} XOF, le {{ schedule.day }} de chaque mois.
+      </p>
+      <ng-template #noSchedule>
+        <p class="hint">Aucun prélèvement programmé.</p>
+      </ng-template>
+
+      <h4>Dernières opérations</h4>
+      <ul>
+        <li *ngFor="let op of operations.slice(0, 3)">
+          <span class="hint">{{ op.date | date: 'dd/MM/yyyy' }}</span>
+          <div class="row">
+            <span>{{ op.label }}</span>
+            <strong [class.debit]="op.amount < 0">{{ op.amount > 0 ? '+' : '' }}{{ format(op.amount) }} XOF</strong>
+          </div>
+        </li>
+      </ul>
+    </aside>
+  </div>
+</div>

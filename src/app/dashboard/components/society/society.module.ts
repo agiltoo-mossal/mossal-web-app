@@ -34,6 +34,7 @@ import { SocietyPaymentsComponent } from './components/society-payments/society-
 import { SocietyCreditHistoryComponent } from './components/society-credit-history/society-credit-history.component';
 import { CreditConfirmDialogComponent } from './components/add-credit/credit-confirm-dialog.component';
 import { MatDialogModule } from '@angular/material/dialog';
+import { DebitOperationComponent } from './components/debit-operation/debit-operation.component';
 
 @NgModule({
   declarations: [
@@ -44,6 +45,7 @@ import { MatDialogModule } from '@angular/material/dialog';
     FormSocietyComponent,
     DetailSocietyComponent, 
     AddCreditComponent,
+    DebitOperationComponent,
     CreditConfirmDialogComponent,
     OperationChartsComponent,
     SocietyDemandesComponent,
