@@ -27,6 +27,8 @@ interface ExecutedPayment {
   executedAt?: Date;
   reason: string;
   failureReason: string;
+  // Référence de la transaction chez le PSP de l'organisation (Paydunya, InTouch, Mossall…).
+  providerReference: string;
 }
 
 // Statut backend du paiement (BulkPaymentStatus) -> statut affiché.
@@ -155,6 +157,8 @@ export class PaymentExecutionDetailsComponent implements OnInit {
           executedAt,
           reason: this.orderLabel,
           failureReason: p.failureReason ?? '',
+          // Fonds positionnés seulement pour un ordre approuvé : pas de référence sinon.
+          providerReference: order.status === BulkPaymentOrderStatus.Approved ? (p.providerReference ?? '') : '',
         }));
         this.applyFilters();
         this.isLoading = false;
@@ -292,6 +296,7 @@ export class PaymentExecutionDetailsComponent implements OnInit {
       'Statut',
       "Motif d'échec",
       "Date d'exécution",
+      'Id transaction partenaire',
     ];
     const body = this.payments.map((p) => [
       txt(p.lastName),
@@ -305,10 +310,11 @@ export class PaymentExecutionDetailsComponent implements OnInit {
       txt(this.statusLabel(p.status)), // même libellé que l'écran
       txt(p.failureReason),
       fmtDate(p.executedAt),
+      txt(p.providerReference),
     ]);
    
     const wsDetail = XLSX.utils.aoa_to_sheet([header, ...body]);
-    wsDetail['!cols'] = [18, 18, 16, 14, 16, 14, 18, 30, 14, 30, 18].map((wch) => ({ wch }));
+    wsDetail['!cols'] = [18, 18, 16, 14, 16, 14, 18, 30, 14, 30, 18, 28].map((wch) => ({ wch }));
 
     // --- Feuille « Récapitulatif » ---
     const statusRows = (Object.keys(STATUS_LABELS) as TxStatus[]).map((s) => {
@@ -344,8 +350,8 @@ export class PaymentExecutionDetailsComponent implements OnInit {
     wsRecap['!cols'] = [{ wch: 22 }, { wch: 28 }, { wch: 18 }, { wch: 16 }, { wch: 18 }];
 
     const wb = XLSX.utils.book_new();
-    XLSX.utils.book_append_sheet(wb, wsRecap, 'Récapitulatif');
     XLSX.utils.book_append_sheet(wb, wsDetail, 'Bénéficiaires');
+    XLSX.utils.book_append_sheet(wb, wsRecap, 'Récapitulatif');
 
     XLSX.writeFile(wb, `${fileSafe(this.organizationName)}_${fileSafe(this.orderReference)}_detail.xlsx`);
   }
