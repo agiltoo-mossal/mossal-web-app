@@ -298,6 +298,11 @@ export class SidebarComponent implements OnInit {
         icon: 'people',
       },
       {
+        label: 'Abonnements',
+        link: '/dashboard/subscriptions',
+        icon: 'auto_awesome',
+      },
+      {
         label: 'Institutions financières',
         link: '/dashboard/financial_institutions',
         icon: 'people',
