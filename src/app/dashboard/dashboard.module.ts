@@ -77,6 +77,7 @@ import { ReasonDialogComponent } from './components/reason-dialog/reason-dialog.
 import { ApproverOrderViewComponent } from './components/approver-order-view/approver-order-view.component';
 import { ApproveConfirmationDialogComponent } from './components/approve-confirmation-dialog/approve-confirmation-dialog.component';
 import { ApproverRemovalWarningDialogComponent } from './components/flux-approbation.component/approver-removal-warning-dialog/approver-removal-warning-dialog.component';
+import { ModuleApprovalFlowComponent } from './components/organization-setting-general/module-approval-flow.component';
 
 
 @NgModule({
@@ -119,7 +120,8 @@ import { ApproverRemovalWarningDialogComponent } from './components/flux-approba
     ApproveConfirmationDialogComponent,
     ResetApprovalFlowDialogComponent,
     ApproverOrderViewComponent,
-    ApproverRemovalWarningDialogComponent
+    ApproverRemovalWarningDialogComponent,
+    ModuleApprovalFlowComponent
   ],
   imports: [
     CreateEventModule,

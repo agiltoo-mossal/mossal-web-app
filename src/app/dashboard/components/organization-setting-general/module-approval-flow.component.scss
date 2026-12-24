@@ -1,0 +1,38 @@
+:host { display: block; margin: 24px; color: #061e5c; }
+.header { display: flex; justify-content: space-between; width: 100%; padding: 0 0 16px; background: none; border: 0; font-size: 20px; font-weight: 700; color: #000; cursor: pointer; }
+.card { background: #fff; border: 1px solid #d9dde5; border-radius: 10px; padding: 32px; margin-bottom: 20px; }
+.card .card { margin: 20px 0 0; }
+h4 { margin: 0; font-size: 18px; }
+.count { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px; }
+.count label { display: grid; gap: 8px; width: min(400px, 100%); color: #000; }
+select { height: 46px; border: 1px solid #d9dde5; border-radius: 8px; padding: 0 16px; background: #fff; }
+ol { list-style: none; padding: 0; margin: 0; }
+li { display: grid; grid-template-columns: 40px minmax(160px, 1fr) 2fr; gap: 24px; position: relative; padding-bottom: 32px; }
+li:not(:last-child)::before { content: ''; position: absolute; left: 20px; top: 64px; bottom: -20px; border-left: 1px solid #999; }
+.step { width: 40px; height: 40px; margin-top: 20px; border-radius: 50%; border: 1px solid #d9dde5; background: #f0f7ff; display: grid; place-items: center; font-weight: 700; }
+.title { display: grid; gap: 6px; align-content: start; padding-top: 22px; color: #000; }
+.pick { display: grid; gap: 10px; color: #000; min-width: 0; }
+.pick select { width: 280px; max-width: 100%; height: 34px; border-radius: 17px; }
+.chips { display: flex; flex-wrap: wrap; gap: 16px; min-height: 48px; padding: 8px 12px; border: 1px solid #d9dde5; border-radius: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 10px; padding: 2px 12px 2px 2px; border-radius: 20px; background: #f0f7ff; }
+.avatar { width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: #061e5c; color: #fff; font-size: 11px; }
+.chip button { background: none; border: 0; cursor: pointer; }
+.buttons { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 48px; }
+.buttons button { min-width: 244px; padding: 10px 24px; border: 1px solid #061e5c; border-radius: 6px; font-size: 16px; cursor: pointer; }
+.primary { background: #061e5c; color: #fff; }
+.secondary { background: #fff; color: #061e5c; }
+button:disabled { opacity: .5; cursor: not-allowed; }
+@media (max-width: 800px) { li { grid-template-columns: 40px 1fr; } .pick { grid-column: 2; } .card { padding: 16px; } }
+
+
+.flow { font-size: 14px; }
+.header { font-size: 17px; }
+h4 { font-size: 15px; }
+
+.title { font-size: 14px; line-height: 1.4; margin: 0; text-align: left; }
+.title strong { font-size: 15px; }
+.title span { font-size: 13px; }
+
+select, .buttons button { font-size: 14px; font-family: inherit; }
+.step, .title { margin-top: 0; }
+.title { padding-top: 8px; }
