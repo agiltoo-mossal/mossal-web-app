@@ -26,6 +26,8 @@ import { PaymentExecutionDetailsComponent } from './components/payment-execution
 import { TrackingApprovalsComponent } from './components/tracking-approvals/tracking-approvals.component';
 import { TrackingApprovalsDetailsComponent } from './components/tracking-approvals-details/tracking-approvals-details.component';
 import { ApproverOrderViewComponent } from './components/approver-order-view/approver-order-view.component';
+import { SubscriptionAddComponent } from './components/subscription-add/subscription-add.component';
+import { SubscriptionListComponent } from './components/subscription-list/subscription-list.component';
 
 const routes: Routes = [
   {
@@ -67,6 +69,8 @@ const routes: Routes = [
             (m) => m.FinancialInstitutionsModule
           ),
       },
+      { path: 'subscriptions/add', component: SubscriptionAddComponent },
+      { path: 'subscriptions', component: SubscriptionListComponent },
       {
         path: 'psp',
         loadChildren: () =>

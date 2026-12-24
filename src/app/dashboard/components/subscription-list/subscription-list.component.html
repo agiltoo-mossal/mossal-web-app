@@ -1,0 +1,54 @@
+<div class="page">
+  <div class="toolbar">
+    <input class="search" type="search" [(ngModel)]="search" placeholder="Rechercher une société" aria-label="Rechercher une société">
+    <select [(ngModel)]="type" aria-label="Type d’abonnement">
+      <option value="">Type d’abonnement</option>
+      <option *ngFor="let s of services" [value]="s.code">{{ s.label }}</option>
+    </select>
+    <select [(ngModel)]="statut" aria-label="Statut">
+      <option value="">Statut</option>
+      <option value="actif">Actif</option>
+      <option value="resilie">Résilié</option>
+    </select>
+    <a class="add" routerLink="/dashboard/subscriptions/add">+ Ajouter un abonnement</a>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>Société</th>
+          <th>Type d’abonnement</th>
+          <th>Frais de licence</th>
+          <th>Taux de transaction<small>(taux commercial)</small></th>
+          <th>Taux technique<small>(prestataire)</small></th>
+          <th>Statut</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let r of rows" [class.off]="!r.item.active">
+          <td><span class="avatar" [style.background]="r.color">{{ r.name === 'SG' ? 'SG' : r.name[0] }}</span><b>{{ r.name }}</b></td>
+          <td><span class="pill" [class.blue]="r.item.service === 'SALARY_ADVANCE'">{{ r.label }}</span></td>
+          <td>{{ r.item.frais }} XOF</td>
+          <td><b>{{ r.item.taux }} %</b></td>
+          <td class="muted">1 %</td>
+          <td><span class="pill status">● {{ r.item.active ? 'Actif' : 'Résilié' }}</span></td>
+          <td>
+            <button type="button" class="action" [matMenuTriggerFor]="menu">Action ▾</button>
+            <mat-menu #menu="matMenu" xPosition="before">
+            <button mat-menu-item type="button" *ngIf="r.item.active; else activer"
+                (click)="resilier(r.item)">Résilier</button>
+            <ng-template #activer>
+                <button mat-menu-item type="button" [disabled]="dejaActif(r.item)"
+                (click)="reactiver(r.item)">Activer</button>
+            </ng-template>
+            </mat-menu>
+          </td>
+        </tr>
+        <tr *ngIf="!rows.length"><td colspan="7" class="muted">Aucun abonnement trouvé.</td></tr>
+      </tbody>
+    </table>
+    <p class="muted note">Chaque souscription possède son propre abonnement : aucun type d’abonnement n’est partagé entre deux services. Une organisation n’a que les services qu’elle a souscrits.</p>
+  </div>
+</div>

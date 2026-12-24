@@ -1,0 +1,114 @@
+<div class="page">
+  <a class="back" routerLink="/dashboard/subscriptions">← Retour aux abonnements</a>
+  <h1>Ajouter un abonnement</h1>
+
+  <div class="layout">
+    <form class="card" #f="ngForm" (ngSubmit)="submit(f)" novalidate>
+      <section>
+        <h2>Souscription</h2>
+        <div class="grid">
+          <label>Société
+            <select name="societyId" [(ngModel)]="model.societyId" (ngModelChange)="model.service = null" required>
+              <option [ngValue]="null" disabled>Sélectionner une société</option>
+              <option *ngFor="let s of societies" [ngValue]="s.id">{{ s.name }}</option>
+            </select>
+          </label>
+          <label>Libellé de l’abonnement
+            <select name="service" [(ngModel)]="model.service" required>
+              <option [ngValue]="null" disabled>Sélectionner le service</option>
+              <option *ngFor="let s of availableServices" [ngValue]="s.code">{{ s.label }}</option>
+            </select>
+            <small>Seuls les services non souscrits sont proposés.</small>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Conditions de l’abonnement</h2>
+        <div class="grid">
+          <label>Frais de licence (XOF) *
+            <input type="number" name="frais" [(ngModel)]="model.frais" min="0" required placeholder="Ex. 400">
+          </label>
+          <label>Taux de transaction mobile money *
+            <span class="suffix">
+              <input type="number" name="taux" [(ngModel)]="model.taux" min="0" max="100" step="any" required placeholder="Ex. 0,5">
+              <span>%</span>
+            </span>
+            <small>Taux commercial · saisie libre, de 0 à 100 %.<br>0 % : Mossall prend les frais en charge.</small>
+          </label>
+        </div>
+      </section>
+
+      <section>
+        <h2>Dates de l’abonnement</h2>
+        <div class="grid">
+          <label>Date de souscription *
+            <input type="date" name="date" [(ngModel)]="model.date" required>
+          </label>
+          <label>Date de facturation *
+            <select name="jourFacturation" [(ngModel)]="model.jourFacturation" required>
+              <option *ngFor="let j of jours" [ngValue]="j">Le {{ j }} de chaque mois</option>
+            </select>
+          </label>
+          <label>Date de prélèvement *
+            <select name="jourPrelevement" [(ngModel)]="model.jourPrelevement" required>
+              <option *ngFor="let j of jours" [ngValue]="j">Le {{ j }} de chaque mois</option>
+            </select>
+            <small>Le prélèvement a lieu à partir de la facturation.</small>
+          </label>
+          <label>Périodicité
+            <input value="Mensuelle" disabled>
+          </label>
+        </div>
+
+        <div class="info" *ngIf="echeancier[0] as first">
+          <span>Première facturation : <b>{{ first.facturation | date: 'dd/MM/yyyy' }}</b></span>
+          <span>Premier prélèvement : <b>{{ first.prelevement | date: 'dd/MM/yyyy' }}</b></span>
+          <small>Calculées à partir de la date de souscription.</small>
+        </div>
+        <p class="info">Chaque souscription a son propre abonnement : il n’est partagé avec aucun autre service.
+          Le nouveau taux s’applique uniquement aux opérations créées après l’enregistrement.</p>
+      </section>
+
+      <p class="error" *ngIf="f.invalid && f.form.touched && f.submitted">Vérifiez les champs obligatoires.</p>
+      <p class="error" *ngIf="message" role="status">{{ message }}</p>
+
+      <div class="actions">
+        <button type="button" class="btn" routerLink="/dashboard/subscriptions">Annuler</button>
+        <button type="submit" class="btn primary">Créer</button>
+      </div>
+    </form>
+
+    <aside>
+      <div class="card">
+        <h2>Taux technique (prestataire)</h2>
+        <strong class="rate">{{ tauxTechnique }} %</strong>
+        <small>Facturé à Mossall par le prestataire.<br>Indépendant du taux commercial : il n’est pas modifié.</small>
+      </div>
+
+      <div class="card">
+        <h2>Aperçu côté collaborateur</h2>
+        <small>Exemple : demande de 10 000 FCFA</small>
+        <div class="phone">
+          <b class="title">Ma demande</b>
+          <div class="row"><span>Montant</span><b>10 000 FCFA</b></div>
+          <div class="row"><span>Frais</span><span>{{ frais === null ? '—' : frais + ' FCFA' }}</span></div>
+          <div class="fake-btn">Valider la demande</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Échéancier prévisionnel</h2>
+        <small>Facturation et prélèvement des frais de licence</small>
+        <table>
+          <tr><th>Mois</th><th>Facturation</th><th>Prélèvement</th></tr>
+          <tr *ngFor="let e of echeancier">
+            <td>{{ moisLabel(e.facturation) }}</td>
+            <td>{{ e.facturation | date: 'dd/MM/yyyy' }}</td>
+            <td>{{ e.prelevement | date: 'dd/MM/yyyy' }}</td>
+          </tr>
+        </table>
+      </div>
+    </aside>
+  </div>
+</div>

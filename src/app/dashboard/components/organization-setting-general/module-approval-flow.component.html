@@ -1,0 +1,55 @@
+<section class="flow">
+  <button type="button" class="header" (click)="open = !open" [attr.aria-expanded]="open">
+    <span>Paramétrage du flux d’approbation</span>
+    <span>{{ open ? '⌄' : '›' }}</span>
+  </button>
+
+  <ng-container *ngIf="open">
+    <div class="card count">
+      <div>
+        <h4>Nombre de niveaux de validation</h4>
+        <p>Sélectionnez le nombre de niveaux requis pour valider une avance sur salaire.</p>
+      </div>
+      <label>
+        Niveaux
+        <select (change)="setLevelCount(+$any($event.target).value)">
+          <option *ngFor="let n of [1, 2, 3]" [value]="n" [selected]="n === levels.length">{{ n }} niveau{{ n > 1 ? 'x' : '' }}</option>
+        </select>
+      </label>
+    </div>
+
+    <div class="card">
+      <h4>Désignation des approbateurs</h4>
+      <div class="card">
+        <ol>
+          <li *ngFor="let level of levels; let i = index">
+            <span class="step">{{ level.level }}</span>
+            <div class="title">
+              <strong>Niveau {{ level.level }}</strong>
+              <span>{{ ordinals[i] }} niveau de validation</span>
+            </div>
+            <div class="pick">
+              <span>Approbateur *</span>
+              <select #picker (change)="add(level, picker)" [attr.aria-label]="'Ajouter un approbateur au niveau ' + level.level">
+                <option value="">⊕ Ajouter un approbateur</option>
+                <option *ngFor="let a of available(level)" [value]="a.id">{{ a.fullName }} ({{ a.role }})</option>
+              </select>
+              <div class="chips">
+                <span class="chip" *ngFor="let id of level.approverIds">
+                  <span class="avatar">{{ initials(id) }}</span>
+                  {{ name(id) }}
+                  <button type="button" (click)="remove(level, id)" [attr.aria-label]="'Retirer ' + name(id)">✕</button>
+                </span>
+              </div>
+            </div>
+          </li>
+        </ol>
+
+        <div class="buttons">
+          <button type="button" class="secondary" (click)="reset()" [disabled]="saving">Réinitialiser</button>
+          <button type="button" class="primary" (click)="save()" [disabled]="!isValid || saving">Enregistrer le paramétrage</button>
+        </div>
+      </div>
+    </div>
+  </ng-container>
+</section>
